@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.portfolio import Position
-from app.services.market_data import get_stock_info
+from app.services.market_data import get_sector_and_industry
 
 logger = logging.getLogger(__name__)
 
@@ -118,12 +118,7 @@ async def get_portfolio_diversification(
         weight = position_value / total_value
         position_weights[position.ticker] = weight
 
-        try:
-            info = get_stock_info(position.ticker)
-            sector = info.get("sector") or "Unknown"
-        except Exception:
-            sector = "Unknown"
-
+        sector, _ = get_sector_and_industry(position.ticker)
         sector_values[sector] = sector_values.get(sector, 0) + position_value
 
         position_sectors.append(

@@ -1,11 +1,15 @@
+import asyncio
 import os
 import sys
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.services.diversification import (
     calculate_diversification_score,
     calculate_herfindahl_index,
+    get_portfolio_diversification,
 )
 
 
@@ -89,6 +93,26 @@ def test_dominant_sector_identified():
     assert result["dominant_position"] == "AAPL"
 
 
+def test_positions_are_grouped_by_the_sector_yahoo_gives():
+    companies = {"NVDA": "Technology", "AAPL": "Technology", "JPM": "Financial Services"}
+    positions = [SimpleNamespace(ticker=t, shares=1.0, avg_buy_price=p) for t, p in (("NVDA", 20), ("AAPL", 30), ("JPM", 40), ("NOPE", 10))]
+    db = MagicMock()
+    db.execute = AsyncMock()
+    db.execute.return_value = MagicMock()
+    db.execute.return_value.scalars.return_value.all.return_value = positions
+
+    def search(ticker, **options):
+        return SimpleNamespace(quotes=[{"symbol": ticker, "sector": companies[ticker]}] if ticker in companies else [])
+
+    # Only the search answers: the quote service refuses some hosting providers.
+    with patch.multiple("app.services.market_data.yf", Search=search, Ticker=MagicMock(side_effect=RuntimeError("refused"))):
+        result = asyncio.run(get_portfolio_diversification(1, db))
+
+    assert result["sector_distribution"] == {"Technology": 50.0, "Financial Services": 40.0, "Unknown": 10.0}
+    assert result["num_sectors"] == 3
+    assert result["diversification"]["dominant_sector"] == "Technology"
+
+
 if __name__ == "__main__":
     tests = [
         test_hhi_single_position,
@@ -99,6 +123,7 @@ if __name__ == "__main__":
         test_diversification_score_range,
         test_diversification_structure,
         test_dominant_sector_identified,
+        test_positions_are_grouped_by_the_sector_yahoo_gives,
     ]
     for test in tests:
         try:

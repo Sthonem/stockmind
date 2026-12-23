@@ -1,24 +1,72 @@
+import logging
 from typing import Optional
 
 import pandas as pd
 import yfinance as yf
+from yfinance.data import YfData
+
+logger = logging.getLogger(__name__)
+
+CHART_FIELDS = ("regularMarketPrice", "previousClose", "longName", "currency", "fiftyTwoWeekHigh", "fiftyTwoWeekLow")
+
+
+def _get_quote(ticker: str) -> dict:
+    """Yahoo's quote data.
+
+    Yahoo refuses it to some hosting providers, Render among them, but still sends them charts.
+    What a one-day chart says about itself then stands in for the quote. The daily closes would
+    not do: Yahoo can leave the latest days out of them.
+    """
+    stock = yf.Ticker(ticker)
+    try:
+        quote = stock.info or {}
+    except Exception:
+        quote = {}
+    if quote.get("currentPrice") or quote.get("regularMarketPrice"):
+        return quote
+
+    try:
+        stock.history(period="1d", interval="1h")  # only an intraday chart has the previous close
+        chart = stock.history_metadata
+        return {**quote, **{field: chart[field] for field in CHART_FIELDS if chart.get(field) is not None}}
+    except Exception as e:
+        logger.warning(f"No quote and no chart for {ticker}: {e}")
+        return quote
+
+
+def get_sector_and_industry(ticker: str) -> tuple[str, str]:
+    """From Yahoo's search, which needs no access to the quotes either."""
+    ticker = ticker.upper()
+    try:
+        results = yf.Search(ticker, news_count=0, timeout=10).quotes
+    except Exception as e:
+        logger.warning(f"Could not look up the sector of {ticker}: {e}")
+        results = []
+    company = next((r for r in results if r.get("symbol") == ticker), {})
+    if not company:
+        YfData.cache_get.cache_clear()  # yfinance would repeat a failed search's answer until the next restart
+    # The search writes "Software—Application" where the quote has "Software - Application".
+    return company.get("sector") or "Unknown", (company.get("industry") or "Unknown").replace("—", " - ")
 
 
 def get_stock_info(ticker: str) -> dict:
-    stock = yf.Ticker(ticker)
-    info = stock.info
+    ticker = ticker.upper()
+    quote = _get_quote(ticker)
+    sector, industry = quote.get("sector"), quote.get("industry", "Unknown")
+    if not sector:
+        sector, industry = get_sector_and_industry(ticker)
     return {
-        "ticker": ticker.upper(),
-        "name": info.get("longName", ticker),
-        "sector": info.get("sector", "Unknown"),
-        "industry": info.get("industry", "Unknown"),
-        "currency": info.get("currency", "USD"),
-        "current_price": info.get("currentPrice") or info.get("regularMarketPrice"),
-        "previous_close": info.get("previousClose"),
-        "market_cap": info.get("marketCap"),
-        "fifty_two_week_high": info.get("fiftyTwoWeekHigh"),
-        "fifty_two_week_low": info.get("fiftyTwoWeekLow"),
-        "avg_volume": info.get("averageVolume"),
+        "ticker": ticker,
+        "name": quote.get("longName") or ticker,
+        "sector": sector,
+        "industry": industry,
+        "currency": quote.get("currency") or "USD",
+        "current_price": quote.get("currentPrice") or quote.get("regularMarketPrice"),
+        "previous_close": quote.get("previousClose"),
+        "market_cap": quote.get("marketCap"),
+        "fifty_two_week_high": quote.get("fiftyTwoWeekHigh"),
+        "fifty_two_week_low": quote.get("fiftyTwoWeekLow"),
+        "avg_volume": quote.get("averageVolume"),
     }
 
 
@@ -35,19 +83,8 @@ def get_ohlcv(ticker: str, period: str = "6mo", interval: str = "1d") -> pd.Data
 
 
 def get_current_price(ticker: str) -> Optional[float]:
-    try:
-        info = yf.Ticker(ticker).info
-    except Exception:
-        info = {}
-    price = info.get("currentPrice") or info.get("regularMarketPrice")
-    if price:
-        return price
-
-    # Yahoo can refuse its quote service to a hosting provider such as Render and still serve the price history.
-    try:
-        return float(get_ohlcv(ticker, period="5d")["close"].iloc[-1])
-    except Exception:
-        return None
+    quote = _get_quote(ticker)
+    return quote.get("currentPrice") or quote.get("regularMarketPrice")
 
 
 def get_multiple_prices(tickers: list[str]) -> dict[str, Optional[float]]:

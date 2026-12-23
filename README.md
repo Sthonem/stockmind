@@ -88,6 +88,6 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite has 248 tests and does not need network access or API keys. CI runs it on every push to `master` and on pull requests, together with the frontend's lint, type check and build.
+The suite has 264 tests and does not need network access or API keys. CI runs it on every push to `master` and on pull requests, together with the frontend's lint, type check and build.
 
 There are no frontend tests.
