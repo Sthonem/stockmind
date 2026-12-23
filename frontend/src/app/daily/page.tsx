@@ -85,6 +85,7 @@ function IndexStrip() {
 }
 
 function TodayEvents() {
+  const [yesterday] = useState(() => Date.now() - 24 * 3600 * 1000)
   const { data } = useQuery<{ events: CalendarEvent[] }>({
     queryKey: ['calendar-week'],
     queryFn: () => marketApi.calendarWeek().then((r) => r.data),
@@ -95,7 +96,7 @@ function TodayEvents() {
   const events = (data?.events || [])
     .filter((e) => {
       const d = new Date(e.date)
-      return !Number.isNaN(d.getTime()) && d.getTime() >= Date.now() - 24 * 3600 * 1000
+      return !Number.isNaN(d.getTime()) && d.getTime() >= yesterday
     })
     .slice(0, 4)
 

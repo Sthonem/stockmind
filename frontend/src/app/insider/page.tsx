@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 
 import { InsiderPanel } from '@/components/insider/InsiderPanel'
 import { InstitutionalPanel } from '@/components/insider/InstitutionalPanel'
@@ -9,6 +10,7 @@ import { usePortfolio, usePortfolios } from '@/lib/hooks'
 import type { Portfolio } from '@/lib/types'
 
 export default function InsiderPage() {
+  const router = useRouter()
   const { data: portfoliosData } = usePortfolios()
   const portfolios = (portfoliosData || []) as Portfolio[]
   const portfolioId = portfolios[0]?.id || null
@@ -40,7 +42,7 @@ export default function InsiderPage() {
         <EmptyState
           title="No positions to analyze"
           description="Add positions to your portfolio to see insider data"
-          action={{ label: 'Go to Dashboard', onClick: () => { window.location.href = '/' } }}
+          action={{ label: 'Go to Dashboard', onClick: () => router.push('/') }}
         />
       ) : (
         <>

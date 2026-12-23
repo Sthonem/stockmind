@@ -1,5 +1,6 @@
 'use client'
 
+import { use } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 
@@ -36,9 +37,10 @@ interface StockInfo {
 export default function StockPage({
   params,
 }: {
-  params: { ticker: string }
+  params: Promise<{ ticker: string }>
 }) {
-  const upperTicker = params.ticker.toUpperCase()
+  const { ticker } = use(params)
+  const upperTicker = ticker.toUpperCase()
   const { data: portfoliosData } = usePortfolios()
   const portfolios = (portfoliosData || []) as Portfolio[]
   const portfolioId = portfolios[0]?.id

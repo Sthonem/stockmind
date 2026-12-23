@@ -1,5 +1,6 @@
 'use client'
 
+import { use } from 'react'
 import Link from 'next/link'
 
 import { CorrelationMatrix } from '@/components/charts/CorrelationMatrix'
@@ -21,9 +22,10 @@ const sectionTitle = {
 export default function PortfolioPage({
   params,
 }: {
-  params: { id: string }
+  params: Promise<{ id: string }>
 }) {
-  const portfolioId = parseInt(params.id, 10)
+  const { id } = use(params)
+  const portfolioId = parseInt(id, 10)
 
   return (
     <div style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 32px' }}>
