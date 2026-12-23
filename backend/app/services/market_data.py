@@ -36,9 +36,16 @@ def get_ohlcv(ticker: str, period: str = "6mo", interval: str = "1d") -> pd.Data
 
 def get_current_price(ticker: str) -> Optional[float]:
     try:
-        stock = yf.Ticker(ticker)
-        info = stock.info
-        return info.get("currentPrice") or info.get("regularMarketPrice")
+        info = yf.Ticker(ticker).info
+    except Exception:
+        info = {}
+    price = info.get("currentPrice") or info.get("regularMarketPrice")
+    if price:
+        return price
+
+    # Yahoo can refuse its quote service to a hosting provider such as Render and still serve the price history.
+    try:
+        return float(get_ohlcv(ticker, period="5d")["close"].iloc[-1])
     except Exception:
         return None
 
