@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { RefreshCcw } from 'lucide-react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -19,6 +19,7 @@ import {
   usePortfolio,
   usePortfolioPerformance,
   usePortfolioRisk,
+  usePortfolioValueHistory,
   usePortfolios,
   useWatchlist,
 } from '@/lib/hooks'
@@ -26,6 +27,7 @@ import type {
   PerformanceData,
   Portfolio,
   PortfolioRiskSummary,
+  PortfolioValueHistory,
   WatchlistItem,
 } from '@/lib/types'
 
@@ -60,27 +62,30 @@ function InlineBar({ value, max = 100, color = '#22c55e' }: { value: number; max
 }
 
 export default function Home() {
-  const [selectedPortfolioId, setSelectedPortfolioId] = useState<number | null>(null)
+  const [chosenPortfolioId, setChosenPortfolioId] = useState<number | null>(null)
   const [showAddForm, setShowAddForm] = useState(false)
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [activeTab, setActiveTab] = useState('positions')
   const portfoliosQuery = usePortfolios()
   const portfolios = useMemo(() => (portfoliosQuery.data || []) as Portfolio[], [portfoliosQuery.data])
 
-  useEffect(() => {
-    if (!selectedPortfolioId && portfolios.length > 0) {
-      setSelectedPortfolioId(portfolios[0].id)
-    }
-  }, [portfolios, selectedPortfolioId])
+  // The first portfolio is shown until the user picks another one.
+  const selectedPortfolioId = chosenPortfolioId ?? portfolios[0]?.id ?? null
 
   const portfolioQuery = usePortfolio(selectedPortfolioId)
   const performanceQuery = usePortfolioPerformance(selectedPortfolioId)
   const riskQuery = usePortfolioRisk(selectedPortfolioId)
+  const valueHistoryQuery = usePortfolioValueHistory(selectedPortfolioId)
   const watchlistQuery = useWatchlist()
+
+  // Everything on this page, including requests that failed. Queries still waiting for a portfolio are skipped.
+  const queryClient = useQueryClient()
+  const refreshAll = () => queryClient.refetchQueries({ type: 'active' })
 
   const portfolio = portfolioQuery.data as Portfolio | undefined
   const performance = performanceQuery.data as PerformanceData | undefined
   const risk = riskQuery.data as PortfolioRiskSummary | undefined
+  const valueHistory = valueHistoryQuery.data as PortfolioValueHistory | undefined
   const watchlist = (watchlistQuery.data || []) as WatchlistItem[]
 
   const hasPortfolio = Boolean(selectedPortfolioId)
@@ -107,9 +112,11 @@ export default function Home() {
     onSuccess: () => { riskQuery.refetch() },
   })
 
-  // Build a simple chart from performance data (mock 9 points if no data)
-  const chartData = [78200, 79100, 80500, 79800, 81200, 82400, 81900, 83100,
-    performance?.total_current_value || 84320]
+  const history = valueHistory?.history || []
+  const chartData = history.map((point) => point.value)
+  const chartChangePct = chartData.length > 1 ? (chartData[chartData.length - 1] / chartData[0] - 1) * 100 : 0
+  const chartColor = chartChangePct >= 0 ? '#22c55e' : '#f43f5e'
+  const chartDates = [...new Set([0, 1, 2, 3].map((i) => history[Math.round((i / 3) * (history.length - 1))]?.date))]
   const chartW = 560
   const chartH = 110
   const cMin = Math.min(...chartData)
@@ -140,7 +147,7 @@ export default function Home() {
                 color: '#F0F4FF', fontSize: 13, outline: 'none', cursor: 'pointer',
               }}
               value={selectedPortfolioId ?? ''}
-              onChange={(e) => setSelectedPortfolioId(Number(e.target.value))}
+              onChange={(e) => setChosenPortfolioId(Number(e.target.value))}
               disabled={!portfolios.length}
             >
               {!portfolios.length ? <option>No portfolios</option> : null}
@@ -166,13 +173,7 @@ export default function Home() {
                 color: '#8B96B0', fontSize: 13, cursor: 'pointer',
                 display: 'flex', alignItems: 'center', gap: 6,
               }}
-              onClick={() => {
-                portfoliosQuery.refetch()
-                portfolioQuery.refetch()
-                performanceQuery.refetch()
-                riskQuery.refetch()
-                watchlistQuery.refetch()
-              }}
+              onClick={refreshAll}
             >
               <RefreshCcw size={13} /> Refresh
             </button>
@@ -211,7 +212,7 @@ export default function Home() {
               </p>
               <button
                 style={{ padding: '8px 20px', borderRadius: 8, background: '#3b82f6', color: '#fff', fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer' }}
-                onClick={() => { portfoliosQuery.refetch(); portfolioQuery.refetch(); performanceQuery.refetch(); riskQuery.refetch(); watchlistQuery.refetch() }}
+                onClick={refreshAll}
               >
                 Retry connection
               </button>
@@ -250,37 +251,52 @@ export default function Home() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                   <div>
                     <p style={{ fontSize: 13, fontWeight: 600, color: '#F0F4FF' }}>Performance</p>
-                    <p style={{ fontSize: 11, color: '#8B96B0', marginTop: 2 }}>90-day portfolio value</p>
+                    <p style={{ fontSize: 11, color: '#8B96B0', marginTop: 2 }}>Your current holdings at past closing prices, last 3 months</p>
                   </div>
-                  <TrendChip value={performance?.total_unrealized_pnl_pct || 0} />
+                  {chartData.length > 1 && <TrendChip value={chartChangePct} />}
                 </div>
+                {chartData.length > 1 ? (<>
                 <svg width="100%" viewBox={`0 0 ${chartW} ${chartH}`} style={{ overflow: 'visible' }}>
                   <defs>
                     <linearGradient id="pgFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#22c55e" stopOpacity="0.25" />
-                      <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
+                      <stop offset="0%" stopColor={chartColor} stopOpacity="0.25" />
+                      <stop offset="100%" stopColor={chartColor} stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   <path d={fillD} fill="url(#pgFill)" />
-                  <path d={pathD} stroke="#22c55e" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d={pathD} stroke={chartColor} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                   {chartPts.map(([x, y], i) => i === chartPts.length - 1 && (
-                    <circle key={i} cx={x} cy={y} r="4" fill="#22c55e" stroke="#080C14" strokeWidth="2" />
+                    <circle key={i} cx={x} cy={y} r="4" fill={chartColor} stroke="#080C14" strokeWidth="2" />
                   ))}
                 </svg>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-                  {['Feb', 'Mar', 'Apr', 'May'].map((m) => (
-                    <span key={m} style={{ fontSize: 10, color: '#4A5568' }}>{m}</span>
+                  {chartDates.map((date) => (
+                    <span key={date} style={{ fontSize: 10, color: '#4A5568' }}>
+                      {new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </span>
                   ))}
                 </div>
+                </>) : (
+                  <p style={{ fontSize: 12, color: '#8B96B0', padding: '40px 0', textAlign: 'center' }}>
+                    {valueHistoryQuery.isLoading ? 'Loading price history…' : 'No price history available'}
+                  </p>
+                )}
+                {valueHistory && valueHistory.failed_tickers.length > 0 && (
+                  <p style={{ fontSize: 11, color: '#f59e0b', marginTop: 8 }}>
+                    Without {valueHistory.failed_tickers.join(', ')}: no price history
+                  </p>
+                )}
               </Card>
 
               {/* Risk panel */}
               <Card>
                 <p style={{ fontSize: 13, fontWeight: 600, color: '#F0F4FF', marginBottom: 4 }}>Portfolio Risk</p>
                 <p style={{ fontSize: 11, color: '#8B96B0', marginBottom: 12 }}>Composite risk score</p>
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-                  <RiskGauge score={riskScore || 0} size={120} />
-                </div>
+                {!noRiskScores && (
+                  <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+                    <RiskGauge score={riskScore} size={120} />
+                  </div>
+                )}
                 {noRiskScores ? (
                   <div style={{ textAlign: 'center', paddingTop: 4 }}>
                     <button
@@ -358,7 +374,8 @@ export default function Home() {
                     {topPositions.length ? (
                       topPositions.map((position, i) => {
                         const positionId = positionIdsByTicker.get(position.ticker)
-                        const spark = [position.avg_buy_price * 0.95, position.avg_buy_price * 0.98, position.avg_buy_price, position.avg_buy_price * 1.02, position.current_price * 0.97, position.current_price * 0.99, position.current_price]
+                        const spark = valueHistory?.recent_closes[position.ticker] || []
+                        const sparkUp = spark[spark.length - 1] >= spark[0]
                         return (
                           <tr key={position.ticker} style={{
                             borderBottom: i < topPositions.length - 1 ? '1px solid rgba(255,255,255,0.07)' : 'none',
@@ -383,7 +400,7 @@ export default function Home() {
                               <TrendChip value={position.unrealized_pnl_pct || 0} />
                             </td>
                             <td style={{ padding: '12px 20px' }}>
-                              <Sparkline data={spark} color={(position.unrealized_pnl_pct || 0) >= 0 ? '#22c55e' : '#f43f5e'} width={70} height={24} />
+                              <Sparkline data={spark} color={sparkUp ? '#22c55e' : '#f43f5e'} width={70} height={24} />
                             </td>
                             <td style={{ padding: '12px 20px' }}>
                               {positionId && selectedPortfolioId ? (

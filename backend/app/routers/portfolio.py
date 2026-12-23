@@ -12,7 +12,7 @@ from app.services.risk_history import (
     save_risk_scores_for_portfolio,
 )
 from app.services.portfolio_risk import calculate_portfolio_risk_summary
-from app.services.performance import get_portfolio_performance
+from app.services.performance import get_portfolio_performance, get_portfolio_value_history
 from app.services.diversification import get_portfolio_diversification
 from app.services.correlation import get_portfolio_correlation
 from app.services.earnings import get_portfolio_earnings_calendar
@@ -73,6 +73,17 @@ async def portfolio_performance(
     db: AsyncSession = Depends(get_db),
 ):
     result = await get_portfolio_performance(portfolio_id, db)
+    if "error" in result:
+        raise HTTPException(status_code=404, detail=result["error"])
+    return result
+
+
+@router.get("/{portfolio_id}/value-history")
+async def portfolio_value_history(
+    portfolio_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    result = await get_portfolio_value_history(portfolio_id, db)
     if "error" in result:
         raise HTTPException(status_code=404, detail=result["error"])
     return result

@@ -28,6 +28,7 @@ export const portfolioApi = {
   deletePosition: (positionId: number) =>
     api.delete(`/api/v1/portfolio/positions/${positionId}`),
   performance: (id: number) => api.get(`/api/v1/portfolio/${id}/performance`),
+  valueHistory: (id: number) => api.get(`/api/v1/portfolio/${id}/value-history`),
   riskSummary: (id: number) => api.get(`/api/v1/portfolio/${id}/risk/summary`),
   riskHistory: (positionId: number) =>
     api.get(`/api/v1/portfolio/positions/${positionId}/risk/history`),

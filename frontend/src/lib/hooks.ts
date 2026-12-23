@@ -25,6 +25,14 @@ export function usePortfolioPerformance(id: number | null) {
   })
 }
 
+export function usePortfolioValueHistory(id: number | null) {
+  return useQuery({
+    queryKey: ['portfolio-value-history', id],
+    queryFn: () => portfolioApi.valueHistory(id!).then((r) => r.data),
+    enabled: !!id,
+  })
+}
+
 export function usePortfolioRisk(id: number | null) {
   return useQuery({
     queryKey: ['portfolio-risk', id],
@@ -78,6 +86,7 @@ export function useAddPosition(portfolioId: number) {
       qc.invalidateQueries({ queryKey: ['portfolio', portfolioId] })
       qc.invalidateQueries({ queryKey: ['portfolios'] })
       qc.invalidateQueries({ queryKey: ['portfolio-performance', portfolioId] })
+      qc.invalidateQueries({ queryKey: ['portfolio-value-history', portfolioId] })
       qc.invalidateQueries({ queryKey: ['portfolio-risk', portfolioId] })
     },
   })
@@ -92,6 +101,7 @@ export function useDeletePosition(portfolioId: number) {
       qc.invalidateQueries({ queryKey: ['portfolio', portfolioId] })
       qc.invalidateQueries({ queryKey: ['portfolios'] })
       qc.invalidateQueries({ queryKey: ['portfolio-performance', portfolioId] })
+      qc.invalidateQueries({ queryKey: ['portfolio-value-history', portfolioId] })
       qc.invalidateQueries({ queryKey: ['portfolio-risk', portfolioId] })
     },
   })

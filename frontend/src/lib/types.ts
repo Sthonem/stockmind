@@ -67,6 +67,13 @@ export interface PerformanceData {
   }[]
 }
 
+export interface PortfolioValueHistory {
+  portfolio_id: number
+  history: { date: string; value: number }[]
+  recent_closes: Record<string, number[]>
+  failed_tickers: string[]
+}
+
 export interface WatchlistItem {
   id: number
   ticker: string

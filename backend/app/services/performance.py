@@ -1,11 +1,13 @@
+import asyncio
 import logging
 from typing import Optional
 
+import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.portfolio import Position, PriceHistory
-from app.services.market_data import get_current_price
+from app.services.market_data import get_current_price, get_ohlcv
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +33,59 @@ def calculate_position_performance(
         "unrealized_pnl": round(unrealized_pnl, 2),
         "unrealized_pnl_pct": round(unrealized_pnl_pct, 2),
         "is_profitable": unrealized_pnl > 0,
+    }
+
+
+def calculate_value_history(closes: dict[str, pd.Series], shares: dict[str, float]) -> dict:
+    """Value the current holdings at each past day's closing prices.
+
+    Trades are not stored with dates, so this is not the account's past balance.
+    """
+    # Exchanges close in different time zones: line prices up by calendar day, and carry the last
+    # close over days on which only some of them traded.
+    by_day = pd.DataFrame({t: s.groupby(s.index.strftime("%Y-%m-%d")).last() for t, s in closes.items()})
+    by_day = by_day.sort_index().ffill().dropna()
+    values = (by_day * pd.Series(shares)).sum(axis=1)
+
+    return {
+        "history": [{"date": day, "value": round(float(value), 2)} for day, value in values.items()],
+        "recent_closes": {t: [round(float(c), 2) for c in s.tail(7)] for t, s in closes.items()},
+    }
+
+
+async def get_portfolio_value_history(portfolio_id: int, db: AsyncSession) -> dict:
+    result = await db.execute(
+        select(Position).where(Position.portfolio_id == portfolio_id)
+    )
+    shares: dict[str, float] = {}
+    for position in result.scalars().all():
+        shares[position.ticker] = shares.get(position.ticker, 0.0) + position.shares
+
+    if not shares:
+        return {"error": "No positions found", "portfolio_id": portfolio_id}
+
+    async def fetch(ticker: str) -> Optional[pd.DataFrame]:
+        try:
+            return await asyncio.to_thread(get_ohlcv, ticker, "3mo")
+        except Exception as e:
+            logger.warning(f"Could not fetch data for {ticker}: {e}")
+            return None
+
+    frames = await asyncio.gather(*(fetch(ticker) for ticker in shares))
+    # In a new process, parallel first calls can collide while yfinance creates its cache file
+    # ("database is locked"), so failed tickers get a second try.
+    frames = [await fetch(ticker) if frame is None else frame for ticker, frame in zip(shares, frames)]
+
+    closes = {ticker: frame["close"] for ticker, frame in zip(shares, frames) if frame is not None}
+    failed = [ticker for ticker in shares if ticker not in closes]
+
+    if not closes:
+        return {"error": "No price history available", "portfolio_id": portfolio_id}
+
+    return {
+        "portfolio_id": portfolio_id,
+        **calculate_value_history(closes, {ticker: shares[ticker] for ticker in closes}),
+        "failed_tickers": failed,
     }
 
 
