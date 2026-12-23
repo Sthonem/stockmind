@@ -18,6 +18,7 @@ def make_mock_analysis():
             },
             "macd": {
                 "value": -0.3,
+                "histogram": -0.03,
                 "signal": "bearish_crossover",
                 "direction": "bearish",
                 "strength": 0.4,
@@ -135,12 +136,23 @@ def test_risk_sentiment_fetch_failure_graceful():
     assert "risk" in result
 
 
+def test_macd_risk_follows_the_histogram_not_the_macd_line():
+    from app.services.risk_service import calculate_risk_for_ticker
+
+    with patch("app.services.risk_service.analyze_ticker", return_value=make_mock_analysis()):
+        result = calculate_risk_for_ticker("AAPL")
+
+    # |histogram| / |MACD| = 0.03 / 0.3. Reading the MACD line as the histogram always gave 1.0.
+    assert result["risk"]["components"]["macd_risk"] == 0.1
+
+
 if __name__ == "__main__":
     tests = [
         test_risk_without_sentiment,
         test_risk_with_sentiment_positive,
         test_risk_with_sentiment_negative,
         test_risk_sentiment_fetch_failure_graceful,
+        test_macd_risk_follows_the_histogram_not_the_macd_line,
     ]
     for test in tests:
         try:

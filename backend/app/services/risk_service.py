@@ -29,7 +29,7 @@ def calculate_risk_for_ticker(
             sentiment_score = None
 
     rsi_value = indicators["rsi"]["value"]
-    macd_histogram = indicators["macd"]["value"]
+    macd_histogram = indicators["macd"]["histogram"]
     macd_value = indicators["macd"]["value"]
     bb_percent_b = indicators["bollinger_bands"]["percent_b"]
     ema_direction = indicators["ema"]["direction"]

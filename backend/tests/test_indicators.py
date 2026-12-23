@@ -208,7 +208,7 @@ def test_analyze_ticker_structure():
     assert "bearish_indicators" in result
     assert "indicators" in result
     assert "rsi" in result["indicators"]
-    assert "macd" in result["indicators"]
+    assert result["indicators"]["macd"]["histogram"] == analyze_macd(mock_df["close"])["histogram"]
     assert "bollinger_bands" in result["indicators"]
     assert "ema" in result["indicators"]
     assert result["overall_signal"] in ["bullish", "bearish", "neutral"]

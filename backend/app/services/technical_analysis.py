@@ -84,6 +84,7 @@ def analyze_ticker(ticker: str, period: str = "6mo") -> dict:
             },
             "macd": {
                 "value": macd["macd"],
+                "histogram": macd["histogram"],
                 "signal": macd["signal"],
                 "direction": macd["direction"],
                 "strength": macd["strength"],
