@@ -69,7 +69,7 @@ def test_risk_with_sentiment_positive():
         ):
             with patch(
                 "app.services.risk_service.analyze_batch_sentiment",
-                return_value={"overall_score": 0.7},
+                return_value={"overall_score": 0.7, "analyzed_count": 1},
             ):
                 from app.services.risk_service import calculate_risk_for_ticker
 
@@ -90,7 +90,7 @@ def test_risk_with_sentiment_negative():
         ):
             with patch(
                 "app.services.risk_service.analyze_batch_sentiment",
-                return_value={"overall_score": -0.8},
+                return_value={"overall_score": -0.8, "analyzed_count": 1},
             ):
                 from app.services.risk_service import calculate_risk_for_ticker
 
@@ -109,7 +109,7 @@ def test_risk_with_sentiment_negative():
         ):
             with patch(
                 "app.services.risk_service.analyze_batch_sentiment",
-                return_value={"overall_score": 0.8},
+                return_value={"overall_score": 0.8, "analyzed_count": 1},
             ):
                 result_positive = calculate_risk_for_ticker(
                     "AAPL",
@@ -136,6 +136,18 @@ def test_risk_sentiment_fetch_failure_graceful():
     assert "risk" in result
 
 
+def test_news_that_could_not_be_scored_leaves_sentiment_out():
+    from app.services.risk_service import calculate_risk_for_ticker
+
+    with patch("app.services.risk_service.analyze_ticker", return_value=make_mock_analysis()):
+        with patch("app.services.risk_service.fetch_news", return_value=[{"title": "Apple surges"}]):
+            with patch("app.services.sentiment.get_groq_client", return_value=None):
+                result = calculate_risk_for_ticker("AAPL", include_sentiment=True)
+
+    assert result["sentiment_included"] is False
+    assert result["sentiment_score"] is None
+
+
 def test_macd_risk_follows_the_histogram_not_the_macd_line():
     from app.services.risk_service import calculate_risk_for_ticker
 
@@ -152,6 +164,7 @@ if __name__ == "__main__":
         test_risk_with_sentiment_positive,
         test_risk_with_sentiment_negative,
         test_risk_sentiment_fetch_failure_graceful,
+        test_news_that_could_not_be_scored_leaves_sentiment_out,
         test_macd_risk_follows_the_histogram_not_the_macd_line,
     ]
     for test in tests:

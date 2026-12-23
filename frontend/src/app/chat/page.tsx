@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { Badge } from '@/components/ui/Badge'
 import { agentApi } from '@/lib/api'
@@ -40,6 +40,12 @@ export default function ChatPage() {
   const { data: portfoliosData } = usePortfolios()
   const portfolios = (portfoliosData || []) as Portfolio[]
   const portfolioId = portfolios[0]?.id
+
+  const { data: health } = useQuery<{ model?: string }>({
+    queryKey: ['agent-health'],
+    queryFn: () => agentApi.health().then((res) => res.data),
+  })
+  const model = health?.model?.split('/').pop()
 
   const sendMessage = useMutation<AgentResponse, Error, string>({
     mutationFn: (question: string) =>
@@ -111,7 +117,7 @@ export default function ChatPage() {
             />
             Portfolio context
           </label>
-          <Badge label="Llama 3.3 70B · Groq" color="purple" />
+          <Badge label={model ? `${model} · Groq` : 'Groq'} color="purple" />
         </div>
       </div>
 

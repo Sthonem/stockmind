@@ -1,11 +1,17 @@
 import re
 
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env")
+
     DATABASE_URL: str = "sqlite+aiosqlite:///./stockmind.db"
     GROQ_API_KEY: str = ""
+    # Both models must accept reasoning_effort="low", and the sentiment model also strict JSON schemas
+    # (the gpt-oss and qwen3.8 families do).
+    GROQ_CHAT_MODEL: str = "openai/gpt-oss-120b"
+    GROQ_SENTIMENT_MODEL: str = "openai/gpt-oss-20b"
     NEWS_API_KEY: str = ""
     TELEGRAM_BOT_TOKEN: str = ""
     TELEGRAM_CHAT_ID: str = ""
@@ -35,9 +41,6 @@ class Settings(BaseSettings):
         url = re.sub(r"\?$", "", url)
         url = re.sub(r"\?&", "?", url)
         return url
-
-    class Config:
-        env_file = ".env"
 
 
 settings = Settings()

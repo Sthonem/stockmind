@@ -1,14 +1,18 @@
 import os
 import sys
+import time
 from unittest.mock import MagicMock, patch
+
+import httpx
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from app.services.ai_agent import ask_agent, build_portfolio_context
+from app.config import settings
+from app.services.ai_agent import ask_agent, build_portfolio_context, get_groq_client
 
 
 def test_no_api_key():
-    with patch("app.services.ai_agent.settings") as mock_settings:
+    with patch("app.services.groq_client.settings") as mock_settings:
         mock_settings.GROQ_API_KEY = ""
         result = ask_agent("What is my portfolio risk?")
     assert "GROQ_API_KEY" in result["answer"]
@@ -64,7 +68,37 @@ def test_ask_agent_mock_response():
 
     assert "Bottom line" in result["answer"]
     assert result["tokens_used"] == 150
-    assert result["model"] == "llama3-70b-8192"
+    request = mock_client.chat.completions.create.call_args.kwargs
+    assert result["model"] == request["model"] == settings.GROQ_CHAT_MODEL
+
+
+def test_ask_agent_without_an_answer_is_an_error():
+    mock_client = MagicMock()
+    mock_client.chat.completions.create.return_value.choices[0].message.content = None
+
+    with patch("app.services.ai_agent.get_groq_client", return_value=mock_client):
+        result = ask_agent("What is my risk?")
+
+    assert "error" in result["answer"].lower()
+    assert result["model"] is None
+
+
+def test_rate_limit_neither_waits_nor_shows_the_api_error():
+    def limited(request):
+        error = {"message": "Rate limit reached in organization `org_123`"}
+        return httpx.Response(429, headers={"retry-after": "30"}, json={"error": error})
+
+    with patch.object(settings, "GROQ_API_KEY", "test-key"):
+        client = get_groq_client().copy(http_client=httpx.Client(transport=httpx.MockTransport(limited)))
+
+    started = time.monotonic()
+    with patch("app.services.ai_agent.get_groq_client", return_value=client):
+        result = ask_agent("What is my risk?")
+
+    assert time.monotonic() - started < 5
+    assert "request limit" in result["answer"]
+    assert "org_123" not in result["answer"]
+    assert result["model"] is None
 
 
 def test_ask_agent_with_history():
@@ -111,6 +145,8 @@ if __name__ == "__main__":
         test_build_portfolio_context_empty,
         test_build_portfolio_context_with_positions,
         test_ask_agent_mock_response,
+        test_ask_agent_without_an_answer_is_an_error,
+        test_rate_limit_neither_waits_nor_shows_the_api_error,
         test_ask_agent_with_history,
         test_ask_agent_api_error_graceful,
     ]

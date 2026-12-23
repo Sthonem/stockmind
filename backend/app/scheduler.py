@@ -47,9 +47,9 @@ async def run_daily_sync():
             seen_tickers = set()
             for pos in positions_result.scalars().all():
                 if pos.ticker not in seen_tickers:
-                    await save_sentiment_snapshot(pos.ticker, db)
+                    snapshot = await save_sentiment_snapshot(pos.ticker, db, wait_at_limit=True)
                     seen_tickers.add(pos.ticker)
-                    logger.info(f"Sentiment saved for {pos.ticker}")
+                    logger.info(f"Sentiment snapshot for {pos.ticker}: {snapshot}")
 
             try:
                 from app.services.daily_summary import generate_daily_summary

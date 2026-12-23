@@ -68,6 +68,7 @@ export const marketApi = {
 }
 
 export const agentApi = {
+  health: () => api.get('/api/v1/agent/health'),
   ask: (question: string, portfolioId?: number, history?: { role: string, content: string }[]) =>
     api.post('/api/v1/agent/ask', {
       question,

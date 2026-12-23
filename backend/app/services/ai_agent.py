@@ -1,9 +1,10 @@
 import json
 import logging
 
-from groq import Groq
+from groq import RateLimitError
 
 from app.config import settings
+from app.services.groq_client import create_completion, get_groq_client
 
 logger = logging.getLogger(__name__)
 
@@ -25,12 +26,6 @@ Response style:
 - Always end with a one-line summary starting with "Bottom line:"
 - Flag high-risk situations clearly
 """
-
-
-def get_groq_client():
-    if not settings.GROQ_API_KEY:
-        return None
-    return Groq(api_key=settings.GROQ_API_KEY)
 
 
 def build_portfolio_context(portfolio_data: dict) -> str:
@@ -94,20 +89,32 @@ def ask_agent(
     messages.append({"role": "user", "content": full_question})
 
     try:
-        response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+        response = create_completion(
+            client,
+            model=settings.GROQ_CHAT_MODEL,
             messages=messages,
             temperature=0.3,
-            max_tokens=1000,
+            reasoning_effort="low",
+            max_completion_tokens=2000,  # reasoning and answer share this limit
         )
 
         answer = response.choices[0].message.content
+        if not answer:
+            raise ValueError("the model returned no answer")
         tokens = response.usage.total_tokens
 
         return {
             "answer": answer,
-            "model": "llama-3.3-70b-versatile",
+            "model": settings.GROQ_CHAT_MODEL,
             "tokens_used": tokens,
+        }
+
+    except RateLimitError as e:
+        logger.warning(f"AI agent rate limit: {e}")
+        return {
+            "answer": "The AI model's request limit is used up for now. Please try again later.",
+            "model": None,
+            "tokens_used": 0,
         }
 
     except Exception as e:

@@ -1,8 +1,10 @@
+import asyncio
 import logging
 
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.models.portfolio import SentimentHistory
 from app.services.news import fetch_news
 from app.services.news_categorizer import get_category_summary
@@ -11,13 +13,19 @@ from app.services.sentiment import analyze_batch_sentiment
 logger = logging.getLogger(__name__)
 
 
-async def save_sentiment_snapshot(ticker: str, db: AsyncSession) -> dict:
+async def save_sentiment_snapshot(ticker: str, db: AsyncSession, wait_at_limit: bool = False) -> dict:
     try:
         articles = fetch_news(ticker, days_back=3)
         if not articles:
             return {"saved": False, "ticker": ticker, "reason": "No articles found"}
 
         sentiment_result = analyze_batch_sentiment(articles)
+        if wait_at_limit and settings.GROQ_API_KEY and not sentiment_result["analyzed_count"]:
+            # Most likely Groq's limit per minute. The daily job can wait for the next one, a web page cannot.
+            await asyncio.sleep(60)
+            sentiment_result = analyze_batch_sentiment(articles)
+        if not sentiment_result["analyzed_count"]:
+            return {"saved": False, "ticker": ticker, "reason": "No article could be scored"}
         category_result = get_category_summary(articles)
 
         record = SentimentHistory(

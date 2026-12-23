@@ -22,8 +22,11 @@ def calculate_risk_for_ticker(
             articles = fetch_news(ticker)
             if articles:
                 sentiment_result = analyze_batch_sentiment(articles)
-                sentiment_score = sentiment_result["overall_score"]
-                logger.info(f"Sentiment for {ticker}: {sentiment_score}")
+                if sentiment_result["analyzed_count"]:
+                    sentiment_score = sentiment_result["overall_score"]
+                    logger.info(f"Sentiment for {ticker}: {sentiment_score}")
+                else:
+                    logger.warning(f"No sentiment for {ticker}: no article could be scored")
         except Exception as e:
             logger.warning(f"Sentiment fetch failed for {ticker}: {e}")
             sentiment_score = None
