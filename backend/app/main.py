@@ -2,6 +2,7 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -50,10 +51,12 @@ app.add_middleware(RequestLoggingMiddleware)
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
-    logger.warning(f"Validation error on {request.url.path}: {exc.errors()}")
+    # An error can quote the request body, which is bytes when it was not sent as application/json.
+    detail = jsonable_encoder(exc.errors(), custom_encoder={bytes: lambda body: body.decode(errors="replace")})
+    logger.warning(f"Validation error on {request.url.path}: {detail}")
     return JSONResponse(
         status_code=422,
-        content={"detail": exc.errors(), "path": str(request.url.path)},
+        content={"detail": detail, "path": str(request.url.path)},
     )
 
 
