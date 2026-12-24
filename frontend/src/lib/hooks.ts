@@ -101,6 +101,8 @@ export function useAddPosition(portfolioId: number) {
       qc.invalidateQueries({ queryKey: ['portfolio-performance', portfolioId] })
       qc.invalidateQueries({ queryKey: ['portfolio-value-history', portfolioId] })
       qc.invalidateQueries({ queryKey: ['portfolio-risk', portfolioId] })
+      qc.invalidateQueries({ queryKey: ['diversification', portfolioId] })
+      qc.invalidateQueries({ queryKey: ['correlation', portfolioId] })
     },
   })
 }
@@ -116,6 +118,8 @@ export function useDeletePosition(portfolioId: number) {
       qc.invalidateQueries({ queryKey: ['portfolio-performance', portfolioId] })
       qc.invalidateQueries({ queryKey: ['portfolio-value-history', portfolioId] })
       qc.invalidateQueries({ queryKey: ['portfolio-risk', portfolioId] })
+      qc.invalidateQueries({ queryKey: ['diversification', portfolioId] })
+      qc.invalidateQueries({ queryKey: ['correlation', portfolioId] })
     },
   })
 }

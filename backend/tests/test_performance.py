@@ -126,7 +126,7 @@ def test_value_history_tries_a_failed_ticker_once_more():
     db.execute.return_value = MagicMock()
     db.execute.return_value.scalars.return_value.all.return_value = positions
 
-    with patch("app.services.performance.get_ohlcv", side_effect=get_ohlcv):
+    with patch("app.services.market_data.get_ohlcv", side_effect=get_ohlcv):
         result = asyncio.run(get_portfolio_value_history(1, db))
 
     assert [point["value"] for point in result["history"]] == [20.0, 22.0]  # AAPL and KO

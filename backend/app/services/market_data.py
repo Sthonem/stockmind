@@ -1,4 +1,6 @@
+import asyncio
 import logging
+from collections.abc import Iterable
 from typing import Optional
 
 import pandas as pd
@@ -80,6 +82,33 @@ def get_ohlcv(ticker: str, period: str = "6mo", interval: str = "1d") -> pd.Data
     df.columns = ["open", "high", "low", "close", "volume"]
     df = df.dropna()
     return df
+
+
+async def get_closes(tickers: Iterable[str], period: str) -> dict[str, pd.Series]:
+    """The daily closes of each ticker. One whose prices cannot be loaded is missing from the answer."""
+
+    async def fetch(ticker: str) -> Optional[pd.Series]:
+        try:
+            return (await asyncio.to_thread(get_ohlcv, ticker, period))["close"]
+        except Exception as e:
+            logger.warning(f"Could not fetch data for {ticker}: {e}")
+            return None
+
+    tickers = list(dict.fromkeys(tickers))
+    closes = await asyncio.gather(*(fetch(ticker) for ticker in tickers))
+    # In a new process, parallel first calls can collide while yfinance creates its cache file
+    # ("database is locked"), so failed tickers get a second try.
+    closes = [await fetch(ticker) if series is None else series for ticker, series in zip(tickers, closes)]
+    return {ticker: series for ticker, series in zip(tickers, closes) if series is not None}
+
+
+def line_up_by_day(closes: dict[str, pd.Series]) -> pd.DataFrame:
+    """One row per calendar day and one column per ticker, empty where the exchange was closed.
+
+    Yahoo dates each close with midnight in the exchange's time zone, so the times of two exchanges never match.
+    """
+    by_day = {ticker: series.groupby(series.index.strftime("%Y-%m-%d")).last() for ticker, series in closes.items()}
+    return pd.DataFrame(by_day).sort_index()
 
 
 def get_current_price(ticker: str) -> Optional[float]:

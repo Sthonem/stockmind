@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from typing import Optional
 
@@ -7,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.portfolio import Position, PriceHistory
-from app.services.market_data import get_current_price, get_ohlcv
+from app.services.market_data import get_closes, get_current_price, line_up_by_day
 
 logger = logging.getLogger(__name__)
 
@@ -41,10 +40,8 @@ def calculate_value_history(closes: dict[str, pd.Series], shares: dict[str, floa
 
     Trades are not stored with dates, so this is not the account's past balance.
     """
-    # Exchanges close in different time zones: line prices up by calendar day, and carry the last
-    # close over days on which only some of them traded.
-    by_day = pd.DataFrame({t: s.groupby(s.index.strftime("%Y-%m-%d")).last() for t, s in closes.items()})
-    by_day = by_day.sort_index().ffill().dropna()
+    # On days when only some of the exchanges were open, the others keep their last close.
+    by_day = line_up_by_day(closes).ffill().dropna()
     values = (by_day * pd.Series(shares)).sum(axis=1)
 
     return {
@@ -64,19 +61,7 @@ async def get_portfolio_value_history(portfolio_id: int, db: AsyncSession) -> di
     if not shares:
         return {"error": "No positions found", "portfolio_id": portfolio_id}
 
-    async def fetch(ticker: str) -> Optional[pd.DataFrame]:
-        try:
-            return await asyncio.to_thread(get_ohlcv, ticker, "3mo")
-        except Exception as e:
-            logger.warning(f"Could not fetch data for {ticker}: {e}")
-            return None
-
-    frames = await asyncio.gather(*(fetch(ticker) for ticker in shares))
-    # In a new process, parallel first calls can collide while yfinance creates its cache file
-    # ("database is locked"), so failed tickers get a second try.
-    frames = [await fetch(ticker) if frame is None else frame for ticker, frame in zip(shares, frames)]
-
-    closes = {ticker: frame["close"] for ticker, frame in zip(shares, frames) if frame is not None}
+    closes = await get_closes(shares, "3mo")
     failed = [ticker for ticker in shares if ticker not in closes]
 
     if not closes:
