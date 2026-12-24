@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { marketApi, portfolioApi, watchlistApi } from './api'
+import type { Portfolio, Position } from './types'
 
 export function usePortfolios() {
   return useQuery({
@@ -15,6 +16,18 @@ export function usePortfolio(id: number | null) {
     queryFn: () => portfolioApi.get(id!).then((r) => r.data),
     enabled: !!id,
   })
+}
+
+/** The portfolio that the pages without a portfolio picker work with. */
+export function useFirstPortfolio() {
+  const list = usePortfolios()
+  const portfolios = list.data as Portfolio[] | undefined
+  const portfolioId = portfolios?.[0]?.id ?? null
+  const first = usePortfolio(portfolioId)
+
+  // undefined until the server has answered: only then can a page say that there are none.
+  const positions: Position[] | undefined = portfolios?.length === 0 ? [] : first.data?.positions
+  return { portfolioId, positions, failed: !positions && (list.isError || first.isError) }
 }
 
 export function usePortfolioPerformance(id: number | null) {

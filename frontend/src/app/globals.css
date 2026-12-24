@@ -30,6 +30,14 @@ body {
   40% { transform: translateY(-4px); }
 }
 
+@keyframes appear {
+  from { opacity: 0; visibility: hidden; }
+}
+
+.slow-server-note {
+  animation: appear 0.5s 5s backwards;
+}
+
 .shimmer {
   background: linear-gradient(90deg, #0E1420 0%, #141C2B 50%, #0E1420 100%);
   background-size: 200% 100%;

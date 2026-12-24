@@ -10,9 +10,10 @@ import {
   ScenarioResult,
   type ScenarioAnalysisResult,
 } from '@/components/scenarios/ScenarioResult'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { WaitingForServer } from '@/components/ui/WaitingForServer'
 import { agentApi } from '@/lib/api'
-import { usePortfolio, usePortfolios } from '@/lib/hooks'
-import type { Portfolio } from '@/lib/types'
+import { useFirstPortfolio } from '@/lib/hooks'
 
 interface ScenarioTemplatesResponse {
   templates: ScenarioTemplate[]
@@ -24,19 +25,15 @@ export default function ScenariosPage() {
   const [selectedTickers, setSelectedTickers] = useState<string[]>([])
   const [result, setResult] = useState<ScenarioAnalysisResult | null>(null)
 
-  const { data: portfoliosData } = usePortfolios()
-  const portfolios = (portfoliosData || []) as Portfolio[]
-  const portfolioId = portfolios[0]?.id || null
-  const { data: portfolioData } = usePortfolio(portfolioId)
-  const portfolio = portfolioData as Portfolio | undefined
+  const { portfolioId, positions, failed } = useFirstPortfolio()
 
-  const { data: templatesData } = useQuery<ScenarioTemplatesResponse>({
+  const { data: templatesData, isPending: templatesPending } = useQuery<ScenarioTemplatesResponse>({
     queryKey: ['scenario-templates'],
     queryFn: () => agentApi.scenarioTemplates().then((r) => r.data),
   })
 
   const templates = templatesData?.templates || []
-  const portfolioTickers = portfolio?.positions?.map((p) => p.ticker) || []
+  const portfolioTickers = positions?.map((p) => p.ticker) || []
 
   const runScenario = useMutation<ScenarioAnalysisResult>({
     mutationFn: () => {
@@ -84,6 +81,7 @@ export default function ScenariosPage() {
             <p style={{ fontSize: 10, fontWeight: 700, color: '#4A5568', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 14 }}>
               Scenario Templates
             </p>
+            {templatesPending && <LoadingSpinner size="sm" />}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {templates.map((t) => (
                 <button
@@ -142,7 +140,9 @@ export default function ScenariosPage() {
             <p style={{ fontSize: 10, fontWeight: 700, color: '#4A5568', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 12 }}>
               Stocks to Analyze
             </p>
-            {portfolioTickers.length > 0 ? (
+            {!positions ? (
+              <WaitingForServer failed={failed} />
+            ) : portfolioTickers.length > 0 ? (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {portfolioTickers.map((ticker) => (
                   <button

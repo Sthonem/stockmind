@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge } from '@/components/ui/Badge'
 import { Sparkline } from '@/components/charts/MiniChart'
 import { Card } from '@/components/ui/Card'
+import { SlowServerNote, WaitingForServer } from '@/components/ui/WaitingForServer'
 import { watchlistApi, marketApi } from '@/lib/api'
 import { useWatchlist } from '@/lib/hooks'
 import type { WatchlistItem } from '@/lib/types'
@@ -105,7 +106,7 @@ function WatchlistCard({ item }: { item: WatchlistItem }) {
 }
 
 export default function WatchlistPage() {
-  const { data: watchlistData, isLoading } = useWatchlist()
+  const { data: watchlistData, isLoadingError } = useWatchlist()
   const watchlist = (watchlistData || []) as WatchlistItem[]
   const [showForm, setShowForm] = useState(false)
   const [ticker, setTicker] = useState('')
@@ -176,8 +177,11 @@ export default function WatchlistPage() {
         </Card>
       )}
 
-      {isLoading ? (
+      {isLoadingError ? (
+        <WaitingForServer failed />
+      ) : !watchlistData ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <SlowServerNote />
           {[1, 2, 3].map((i) => <div key={i} className="shimmer" style={{ height: 80, borderRadius: 14, border: '1px solid rgba(255,255,255,0.07)' }} />)}
         </div>
       ) : !watchlist.length ? (

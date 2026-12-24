@@ -6,17 +6,13 @@ import { useRouter } from 'next/navigation'
 import { InsiderPanel } from '@/components/insider/InsiderPanel'
 import { InstitutionalPanel } from '@/components/insider/InstitutionalPanel'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { usePortfolio, usePortfolios } from '@/lib/hooks'
-import type { Portfolio } from '@/lib/types'
+import { WaitingForServer } from '@/components/ui/WaitingForServer'
+import { useFirstPortfolio } from '@/lib/hooks'
 
 export default function InsiderPage() {
   const router = useRouter()
-  const { data: portfoliosData } = usePortfolios()
-  const portfolios = (portfoliosData || []) as Portfolio[]
-  const portfolioId = portfolios[0]?.id || null
-  const { data: portfolioData } = usePortfolio(portfolioId)
-  const portfolio = portfolioData as Portfolio | undefined
-  const tickers = portfolio?.positions?.map((p) => p.ticker) || []
+  const { positions, failed } = useFirstPortfolio()
+  const tickers = positions?.map((p) => p.ticker) || []
   const [selectedTicker, setSelectedTicker] = useState<string | null>(null)
   const activeTicker = selectedTicker || tickers[0] || null
 
@@ -38,7 +34,9 @@ export default function InsiderPage() {
         </p>
       </div>
 
-      {tickers.length === 0 ? (
+      {!positions ? (
+        <WaitingForServer failed={failed} />
+      ) : tickers.length === 0 ? (
         <EmptyState
           title="No positions to analyze"
           description="Add positions to your portfolio to see insider data"

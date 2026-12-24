@@ -10,7 +10,9 @@ import { Badge } from '@/components/ui/Badge'
 import { TrendChip } from '@/components/ui/TrendChip'
 import { MetricTile } from '@/components/ui/MetricTile'
 import { Sparkline } from '@/components/charts/MiniChart'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { RiskGauge } from '@/components/ui/RiskGauge'
+import { SlowServerNote, WaitingForServer } from '@/components/ui/WaitingForServer'
 import { AddPositionForm } from '@/components/portfolio/AddPositionForm'
 import { CreatePortfolioForm } from '@/components/portfolio/CreatePortfolioForm'
 import { DeletePositionButton } from '@/components/portfolio/DeletePositionButton'
@@ -83,20 +85,25 @@ export default function Home() {
   const refreshAll = () => queryClient.refetchQueries({ type: 'active' })
 
   const portfolio = portfolioQuery.data as Portfolio | undefined
-  const performance = performanceQuery.data as PerformanceData | undefined
-  const risk = riskQuery.data as PortfolioRiskSummary | undefined
-  const valueHistory = valueHistoryQuery.data as PortfolioValueHistory | undefined
+  const positionCount = portfolio?.positions?.length || 0
+  const hasPositions = positionCount > 0
+  // For a portfolio without positions the server answers 404 to these three, and the cache can still hold a deleted one.
+  const performance = (hasPositions ? performanceQuery.data : undefined) as PerformanceData | undefined
+  const risk = (hasPositions ? riskQuery.data : undefined) as PortfolioRiskSummary | undefined
+  const valueHistory = (hasPositions ? valueHistoryQuery.data : undefined) as PortfolioValueHistory | undefined
   const watchlist = (watchlistQuery.data || []) as WatchlistItem[]
 
   const hasPortfolio = Boolean(selectedPortfolioId)
-  const positionCount = portfolio?.positions?.length || 0
   const pnlValue = performance?.total_unrealized_pnl || 0
   const pnlColor = pnlValue >= 0 ? '#22c55e' : '#f43f5e'
   const riskScore = risk?.portfolio_risk_score ?? 0
   const riskLevel = risk?.portfolio_risk_level || 'unknown'
   const riskColor = riskScore >= 70 ? '#f43f5e' : riskScore >= 40 ? '#f59e0b' : '#22c55e'
-  const loading = portfoliosQuery.isLoading || portfolioQuery.isLoading
-  const portfolioLoadError = portfoliosQuery.isError || portfolioQuery.isError
+  // isPending and not isLoading, which is false while the retries of a background tab are paused.
+  const loading = portfoliosQuery.isPending || (hasPortfolio && portfolioQuery.isPending)
+  const loadError = portfoliosQuery.isError || portfolioQuery.isError
+  // The prices arrive last. Without them the page must not show sums of $0.00 or say "No positions yet".
+  const missingPrices = hasPositions && !performance && (performanceQuery.isError ? 'Prices unavailable' : 'Loading prices…')
 
   const topPositions = useMemo(() => (performance?.positions || []).slice(0, 5), [performance])
   const positionIdsByTicker = useMemo(
@@ -150,7 +157,7 @@ export default function Home() {
               onChange={(e) => setChosenPortfolioId(Number(e.target.value))}
               disabled={!portfolios.length}
             >
-              {!portfolios.length ? <option>No portfolios</option> : null}
+              {!portfolios.length ? <option>{portfoliosQuery.data ? 'No portfolios' : 'Portfolio'}</option> : null}
               {portfolios.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
@@ -203,23 +210,13 @@ export default function Home() {
           </div>
         )}
 
-        {portfolioLoadError ? (
+        {loadError ? (
           <Card>
-            <div style={{ textAlign: 'center', padding: '32px 0' }}>
-              <h2 style={{ fontSize: 18, fontWeight: 700, color: '#F0F4FF', marginBottom: 8 }}>Backend connection failed</h2>
-              <p style={{ fontSize: 13, color: '#8B96B0', marginBottom: 20 }}>
-                Make sure the FastAPI backend is running on <code style={{ color: '#F0F4FF', fontFamily: 'monospace' }}>http://localhost:8001</code>
-              </p>
-              <button
-                style={{ padding: '8px 20px', borderRadius: 8, background: '#3b82f6', color: '#fff', fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer' }}
-                onClick={refreshAll}
-              >
-                Retry connection
-              </button>
-            </div>
+            <WaitingForServer failed />
           </Card>
         ) : loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {portfoliosQuery.isPending && <SlowServerNote />}
             {[80, 200, 300].map((h, i) => (
               <div key={i} className="shimmer" style={{ height: h, borderRadius: 14, border: '1px solid rgba(255,255,255,0.07)' }} />
             ))}
@@ -238,10 +235,10 @@ export default function Home() {
           <>
             {/* Metric tiles */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
-              <MetricTile label="Portfolio Value" value={formatMoney(performance?.total_current_value)} sub={`Cost basis ${formatMoney(performance?.total_cost_basis)}`} color="#F0F4FF" icon="💼" />
-              <MetricTile label="Unrealized P/L" value={(pnlValue >= 0 ? '+' : '') + formatMoney(pnlValue)} sub={formatPct(performance?.total_unrealized_pnl_pct)} color={pnlColor} icon="📈" />
+              <MetricTile label="Portfolio Value" value={missingPrices ? '—' : formatMoney(performance?.total_current_value)} sub={missingPrices || `Cost basis ${formatMoney(performance?.total_cost_basis)}`} color="#F0F4FF" icon="💼" />
+              <MetricTile label="Unrealized P/L" value={missingPrices ? '—' : (pnlValue >= 0 ? '+' : '') + formatMoney(pnlValue)} sub={missingPrices || formatPct(performance?.total_unrealized_pnl_pct)} color={missingPrices ? '#F0F4FF' : pnlColor} icon="📈" />
               <MetricTile label="Risk Score" value={riskScore ? `${riskScore} / 100` : 'N/A'} sub={`${riskLevel.toUpperCase()} · ${risk?.high_risk_positions?.length || 0} high-risk pos.`} color={riskColor} icon="🛡️" />
-              <MetricTile label="Positions" value={positionCount} sub={`${watchlist.length} watchlist items`} color="#F0F4FF" icon="📊" />
+              <MetricTile label="Positions" value={positionCount} sub={watchlistQuery.data && `${watchlist.length} watchlist items`} color="#F0F4FF" icon="📊" />
             </div>
 
             {/* Chart + Risk */}
@@ -410,6 +407,10 @@ export default function Home() {
                           </tr>
                         )
                       })
+                    ) : missingPrices ? (
+                      <tr>
+                        <td colSpan={8}>{performanceQuery.isError ? <WaitingForServer failed /> : <LoadingSpinner />}</td>
+                      </tr>
                     ) : (
                       <tr>
                         <td style={{ padding: '24px 20px', color: '#4A5568', fontSize: 13 }} colSpan={8}>
@@ -511,7 +512,7 @@ export default function Home() {
                       <span style={{ fontSize: 11, color: '#8B96B0' }}>{w.target_price ? formatMoney(w.target_price) : 'No target'}</span>
                     </div>
                   ))}
-                  {!watchlist.length && <p style={{ fontSize: 12, color: '#4A5568' }}>No watchlist items</p>}
+                  {watchlistQuery.data && !watchlist.length && <p style={{ fontSize: 12, color: '#4A5568' }}>No watchlist items</p>}
                 </div>
               </Card>
             </div>

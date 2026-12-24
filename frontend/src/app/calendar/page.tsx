@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { type EconomicEvent } from '@/components/calendar/EconomicEventCard'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { WaitingForServer } from '@/components/ui/WaitingForServer'
 import { marketApi } from '@/lib/api'
 
 interface UpcomingCalendarResponse {
@@ -66,19 +66,18 @@ function groupEventsByDate(events: EconomicEvent[]): Record<string, EconomicEven
 }
 
 export default function CalendarPage() {
-  const { data: upcoming, isLoading: upcomingLoading } = useQuery<UpcomingCalendarResponse>({
+  const { data: upcoming, isLoadingError: upcomingFailed } = useQuery<UpcomingCalendarResponse>({
     queryKey: ['calendar-upcoming'],
     queryFn: () => marketApi.calendarUpcoming().then((r) => r.data),
     staleTime: 1000 * 60 * 30,
   })
 
-  const { data: week, isLoading: weekLoading } = useQuery<WeekCalendarResponse>({
+  const { data: week, isLoadingError: weekFailed } = useQuery<WeekCalendarResponse>({
     queryKey: ['calendar-week'],
     queryFn: () => marketApi.calendarWeek().then((r) => r.data),
     staleTime: 1000 * 60 * 30,
   })
 
-  const isLoading = upcomingLoading && weekLoading
   const allEvents = [...(upcoming?.events || []), ...(week?.events || [])]
   const uniqueEvents = allEvents.filter((e, i, arr) => arr.findIndex((x) => x.title === e.title && x.date === e.date) === i)
   const grouped = groupEventsByDate(uniqueEvents)
@@ -127,10 +126,8 @@ export default function CalendarPage() {
         </div>
       )}
 
-      {isLoading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '48px 0' }}>
-          <LoadingSpinner />
-        </div>
+      {sortedDates.length === 0 && (!upcoming || !week) ? (
+        <WaitingForServer failed={upcomingFailed || weekFailed} />
       ) : sortedDates.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '48px 0' }}>
           <p style={{ fontSize: 14, color: '#4A5568' }}>No upcoming events found.</p>

@@ -2,8 +2,9 @@
 
 import { DecisionNote } from '@/components/decisions/DecisionNote'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
-import { usePortfolio, usePortfolioPerformance, usePortfolioRisk, usePortfolios } from '@/lib/hooks'
-import type { PerformanceData, Portfolio, PortfolioRiskSummary, Position } from '@/lib/types'
+import { WaitingForServer } from '@/components/ui/WaitingForServer'
+import { useFirstPortfolio, usePortfolioPerformance, usePortfolioRisk } from '@/lib/hooks'
+import type { PerformanceData, PortfolioRiskSummary, Position } from '@/lib/types'
 
 interface EnrichedPosition extends Position {
   unrealized_pnl_pct?: number
@@ -13,32 +14,17 @@ interface EnrichedPosition extends Position {
 }
 
 export default function DecisionsPage() {
-  const { data: portfoliosData } = usePortfolios()
-  const portfolios = (portfoliosData || []) as Portfolio[]
-  const portfolioId = portfolios[0]?.id || null
-
-  const { data: portfolioData, isLoading: portfolioLoading } = usePortfolio(portfolioId)
-  const { data: performanceData, isLoading: performanceLoading } = usePortfolioPerformance(portfolioId)
+  const { portfolioId, positions, failed } = useFirstPortfolio()
+  const { data: performanceData, isPending: performancePending } = usePortfolioPerformance(portfolioId)
   const { data: riskData } = usePortfolioRisk(portfolioId)
 
-  const portfolio = portfolioData as Portfolio | undefined
   const performance = performanceData as PerformanceData | undefined
   const risk = riskData as PortfolioRiskSummary | undefined
-  const isLoading = portfolioLoading || performanceLoading
 
-  if (isLoading) {
-    return (
-      <div style={{ maxWidth: 760, margin: '0 auto', padding: '28px 32px', display: 'flex', justifyContent: 'center' }}>
-        <LoadingSpinner />
-      </div>
-    )
-  }
-
-  const positions = portfolio?.positions || []
   const performancePositions = performance?.positions || []
   const riskPositions = risk?.positions || []
 
-  const enriched: EnrichedPosition[] = positions.map((pos) => {
+  const enriched: EnrichedPosition[] = (positions || []).map((pos) => {
     const perf = performancePositions.find((item) => item.ticker === pos.ticker)
     const riskPos = riskPositions.find((item) => item.ticker === pos.ticker)
     const pnlAbs = perf?.current_price && pos.shares
@@ -72,13 +58,17 @@ export default function DecisionsPage() {
         </p>
       </div>
 
-      {positions.length === 0 ? (
+      {!positions ? (
+        <WaitingForServer failed={failed} />
+      ) : positions.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '48px 0' }}>
           <p style={{ fontSize: 14, color: '#4A5568' }}>No positions yet.</p>
           <p style={{ fontSize: 12, color: '#4A5568', marginTop: 4 }}>
             Add positions to your portfolio to start tracking decisions.
           </p>
         </div>
+      ) : performancePending ? (
+        <LoadingSpinner />
       ) : (
         <>
           <div style={{ display: 'flex', gap: 20, marginBottom: 20 }}>
