@@ -13,7 +13,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body style={{ background: '#080C14', color: '#F0F4FF', minHeight: '100vh' }}>
+      <body style={{ background: '#080C14', color: '#F0F4FF', minHeight: '100dvh' }}>
         <QueryClientProvider client={queryClient}>
           <Navbar />
           <main>

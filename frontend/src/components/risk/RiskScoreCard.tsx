@@ -17,9 +17,9 @@ function IndicatorRow({ label, signal, direction, strength }: IndicatorRowProps)
     direction === 'bearish' ? 'text-red-400' : 'text-gray-400'
 
   return (
-    <div className="flex items-center justify-between py-2 border-b border-gray-800 last:border-0">
-      <span className="text-gray-400 text-sm w-24">{label}</span>
-      <span className="text-gray-300 text-sm flex-1 text-center">{signal}</span>
+    <div className="flex items-center justify-between gap-2 py-2 border-b border-gray-800 last:border-0">
+      <span className="text-gray-400 text-sm w-16 sm:w-24">{label}</span>
+      <span className="text-gray-300 text-sm flex-1 text-center sm:whitespace-nowrap">{signal.replace(/_/g, ' ')}</span>
       <div className="flex items-center gap-2 w-28 justify-end">
         <span className={`text-xs font-medium ${dirColor}`}>
           {direction.toUpperCase()}

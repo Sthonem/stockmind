@@ -28,7 +28,7 @@ export default function PortfolioPage({
   const portfolioId = parseInt(id, 10)
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 32px' }}>
+    <div className="page" style={{ maxWidth: 1200 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5 }}>
           Portfolio Analysis
@@ -38,7 +38,7 @@ export default function PortfolioPage({
         </Link>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 16 }}>
         <Card>
           <p style={sectionTitle}>Performance</p>
           <ErrorBoundary>

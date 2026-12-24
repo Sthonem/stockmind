@@ -10,6 +10,8 @@ export function TrendChip({ value, suffix = '%' }: TrendChipProps) {
       display: 'inline-flex',
       alignItems: 'center',
       gap: 2,
+      flexShrink: 0,
+      whiteSpace: 'nowrap',
       fontSize: 12,
       fontWeight: 600,
       color: pos ? '#22c55e' : '#f43f5e',

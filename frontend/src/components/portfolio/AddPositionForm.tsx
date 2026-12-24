@@ -74,8 +74,8 @@ export function AddPositionForm({ portfolioId, onSuccess, onCancel }: AddPositio
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-        <div>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <div className="max-sm:col-span-2">
           <label style={labelStyle}>Ticker Symbol</label>
           <input
             type="text"

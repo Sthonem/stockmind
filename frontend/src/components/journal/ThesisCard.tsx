@@ -85,8 +85,8 @@ export function ThesisCard({
         </div>
 
         <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 14, fontWeight: 800, color: '#F0F4FF' }}>{ticker}</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px' }}>
+            <span style={{ fontSize: 14, fontWeight: 800, color: '#F0F4FF', whiteSpace: 'nowrap' }}>{ticker}</span>
             {unrealizedPnlPct != null && <TrendChip value={unrealizedPnlPct} />}
             {!hasNote && !editing && (
               <span style={{ fontSize: 11, color: '#4A5568', fontStyle: 'italic' }}>no thesis yet</span>

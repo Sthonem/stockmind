@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -18,21 +19,29 @@ const navItems = [
 
 export function Navbar() {
   const pathname = usePathname()
+  const activeLink = useRef<HTMLAnchorElement>(null)
+
+  // On a narrow screen the links scroll sideways, and the current one can be out of sight.
+  // scrollIntoView() would do it too, but can move the page as well.
+  useEffect(() => {
+    const link = activeLink.current
+    const row = link?.parentElement
+    if (link && row) row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2
+  }, [pathname])
 
   return (
-    <header style={{
-      position: 'sticky',
-      top: 0,
-      zIndex: 50,
-      height: 56,
-      background: 'rgba(8,12,20,0.92)',
-      backdropFilter: 'blur(20px)',
-      borderBottom: '1px solid rgba(255,255,255,0.07)',
-      padding: '0 28px',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 32,
-    }}>
+    <header
+      className="flex flex-wrap items-center justify-between gap-x-8 px-4 sm:px-7 lg:flex-nowrap"
+      style={{
+        position: 'sticky',
+        top: 'calc(var(--header-cover) - var(--header-height))',
+        zIndex: 50,
+        height: 'var(--header-height)',
+        background: 'rgba(8,12,20,0.92)',
+        backdropFilter: 'blur(20px)',
+        borderBottom: '1px solid rgba(255,255,255,0.07)',
+      }}
+    >
       {/* Logo */}
       <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, textDecoration: 'none' }}>
         <div style={{
@@ -51,15 +60,16 @@ export function Navbar() {
       </Link>
 
       {/* Nav links */}
-      <nav style={{ display: 'flex', gap: 2, overflowX: 'auto', flex: 1 }}>
+      <nav className="order-last -mx-4 flex w-[calc(100%+2rem)] gap-0.5 overflow-x-auto px-4 sm:-mx-7 sm:w-[calc(100%+3.5rem)] sm:px-7 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:px-0">
         {navItems.map((item) => {
           const isActive = pathname === item.href
           return (
             <Link
               key={item.href}
               href={item.href}
+              ref={isActive ? activeLink : undefined}
+              className="px-3 py-2.5 sm:max-lg:grow sm:max-lg:px-1 sm:max-lg:text-center lg:py-1.5"
               style={{
-                padding: '6px 12px',
                 borderRadius: 8,
                 fontSize: 13,
                 fontWeight: isActive ? 600 : 400,

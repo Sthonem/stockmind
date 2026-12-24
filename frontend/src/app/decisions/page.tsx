@@ -48,7 +48,7 @@ export default function DecisionsPage() {
   const unknown = enriched.filter((p) => p.unrealized_pnl_pct == null)
 
   return (
-    <div style={{ maxWidth: 760, margin: '0 auto', padding: '28px 32px' }}>
+    <div className="page" style={{ maxWidth: 760 }}>
       <div style={{ marginBottom: 28 }}>
         <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5, marginBottom: 4 }}>
           Decisions

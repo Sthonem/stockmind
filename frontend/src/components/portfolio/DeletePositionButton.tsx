@@ -17,21 +17,23 @@ export function DeletePositionButton({
 
   if (confirming) {
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-2">
         <span className="text-yellow-400 text-xs">Remove {ticker}?</span>
-        <button
-          onClick={() => deletePosition.mutate(positionId)}
-          disabled={deletePosition.isPending}
-          className="text-red-400 hover:text-red-300 text-xs font-medium"
-        >
-          Yes
-        </button>
-        <button
-          onClick={() => setConfirming(false)}
-          className="text-gray-500 hover:text-gray-300 text-xs"
-        >
-          No
-        </button>
+        <div className="flex gap-x-2 max-md:-ml-3 max-md:gap-x-0">
+          <button
+            onClick={() => deletePosition.mutate(positionId)}
+            disabled={deletePosition.isPending}
+            className="text-red-400 hover:text-red-300 text-xs font-medium max-md:px-3 max-md:py-2"
+          >
+            Yes
+          </button>
+          <button
+            onClick={() => setConfirming(false)}
+            className="text-gray-500 hover:text-gray-300 text-xs max-md:px-3 max-md:py-2"
+          >
+            No
+          </button>
+        </div>
       </div>
     )
   }
@@ -39,7 +41,7 @@ export function DeletePositionButton({
   return (
     <button
       onClick={() => setConfirming(true)}
-      className="text-gray-600 hover:text-red-400 transition-colors text-xs"
+      className="text-gray-600 hover:text-red-400 transition-colors text-xs max-md:-m-2 max-md:p-2"
     >
       Remove
     </button>

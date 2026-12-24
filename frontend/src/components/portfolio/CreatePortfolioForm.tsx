@@ -30,7 +30,7 @@ export function CreatePortfolioForm({ onSuccess }: { onSuccess?: () => void }) {
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="Portfolio name"
-        className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-600 text-sm focus:outline-none focus:border-blue-500 transition-colors"
+        className="min-w-0 flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-600 text-sm focus:outline-none focus:border-blue-500 transition-colors"
       />
       <button
         type="submit"

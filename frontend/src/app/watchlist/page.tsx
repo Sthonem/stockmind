@@ -54,12 +54,12 @@ function WatchlistCard({ item }: { item: WatchlistItem }) {
 
   return (
     <Card style={{ padding: '16px 20px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+      <div className="flex items-center gap-3 sm:gap-4">
         {/* Avatar */}
-        <div style={{
+        <div className="flex max-sm:hidden" style={{
           width: 42, height: 42, borderRadius: 10,
           background: '#141C2B', border: '1px solid rgba(255,255,255,0.07)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          alignItems: 'center', justifyContent: 'center',
           fontSize: item.ticker.length > 3 ? 9 : 11, fontWeight: 800, color: '#8B96B0', flexShrink: 0,
         }}>{item.ticker}</div>
 
@@ -69,14 +69,14 @@ function WatchlistCard({ item }: { item: WatchlistItem }) {
             <span style={{ fontSize: 14, fontWeight: 700, color: '#F0F4FF' }}>{item.ticker}</span>
             {hasAlert && <Badge label="Alert set" color="yellow" />}
           </div>
-          <p style={{ fontSize: 12, color: '#8B96B0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <p className="truncate break-words max-sm:whitespace-normal" style={{ fontSize: 12, color: '#8B96B0' }}>
             {item.notes || 'No notes'}
           </p>
         </div>
 
         {/* Spark — real price history */}
         {closes.length >= 2 && (
-          <Sparkline data={closes} color={sparkUp ? '#22c55e' : '#f43f5e'} width={72} height={26} />
+          <div className="max-sm:hidden"><Sparkline data={closes} color={sparkUp ? '#22c55e' : '#f43f5e'} width={72} height={26} /></div>
         )}
 
         {/* Prices */}
@@ -96,7 +96,7 @@ function WatchlistCard({ item }: { item: WatchlistItem }) {
         <button
           onClick={() => removeItem.mutate()}
           disabled={removeItem.isPending}
-          style={{ fontSize: 12, color: '#4A5568', background: 'none', border: 'none', cursor: 'pointer', marginLeft: 8 }}
+          style={{ fontSize: 12, color: '#4A5568', background: 'none', border: 'none', cursor: 'pointer', padding: 12, margin: '-12px -12px -12px -4px' }}
         >
           ✕
         </button>
@@ -130,14 +130,15 @@ export default function WatchlistPage() {
   })
 
   return (
-    <div style={{ maxWidth: 760, margin: '0 auto', padding: '28px 32px' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24 }}>
+    <div className="page" style={{ maxWidth: 760 }}>
+      <div className="mb-6 flex items-start justify-between gap-3">
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5, marginBottom: 4 }}>Watchlist</h1>
           <p style={{ fontSize: 13, color: '#8B96B0' }}>Track stocks with price alerts and target prices</p>
         </div>
         <button
           onClick={() => setShowForm(!showForm)}
+          className="whitespace-nowrap"
           style={{
             height: 36, padding: '0 16px', borderRadius: 8,
             background: '#3b82f6', color: '#fff', fontSize: 13, fontWeight: 600,
@@ -151,8 +152,8 @@ export default function WatchlistPage() {
       {showForm && (
         <Card style={{ marginBottom: 16 }}>
           <p style={{ fontSize: 12, fontWeight: 700, color: '#4A5568', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 14 }}>Add to Watchlist</p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 12 }}>
-            <input placeholder="Ticker Symbol" value={ticker} onChange={(e) => setTicker(e.target.value.toUpperCase())} style={inputStyle} />
+          <div className="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <input className="max-sm:col-span-2" placeholder="Ticker Symbol" value={ticker} onChange={(e) => setTicker(e.target.value.toUpperCase())} style={inputStyle} />
             <input placeholder="Target Price" type="number" value={targetPrice} onChange={(e) => setTargetPrice(e.target.value)} style={inputStyle} />
             <input placeholder="Alert Price" type="number" value={alertPrice} onChange={(e) => setAlertPrice(e.target.value)} style={inputStyle} />
           </div>

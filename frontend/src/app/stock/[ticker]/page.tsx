@@ -62,18 +62,18 @@ export default function StockPage({
   const changePct = price && prevClose ? ((price - prevClose) / prevClose) * 100 : null
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="page" style={{ maxWidth: 1200, display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
-        <div style={{
+        <div className="flex max-sm:hidden" style={{
           width: 44, height: 44, borderRadius: 11,
           background: 'linear-gradient(135deg, #141C2B, #1A2333)',
           border: '1px solid rgba(255,255,255,0.07)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          alignItems: 'center', justifyContent: 'center',
           fontSize: upperTicker.length > 3 ? 10 : 12, fontWeight: 800, color: '#8B96B0', flexShrink: 0,
         }}>{upperTicker}</div>
         <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 }}>
             <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5 }}>{upperTicker}</h1>
             {price != null && (
               <span style={{ fontSize: 20, fontWeight: 700, color: '#F0F4FF', letterSpacing: -0.5 }}>
@@ -91,7 +91,7 @@ export default function StockPage({
         </Link>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
         <Card>
           <ErrorBoundary>
             <PriceChart ticker={upperTicker} period="6mo" height={320} />
@@ -113,7 +113,7 @@ export default function StockPage({
         </ErrorBoundary>
       </Card>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
         <Card>
           <p style={sectionTitle}>News Feed</p>
           <ErrorBoundary>

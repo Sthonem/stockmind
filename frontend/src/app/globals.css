@@ -5,6 +5,36 @@
 :root {
   --background: #080C14;
   --foreground: #F0F4FF;
+  /* The logo has a row, and below it the links have theirs. */
+  --header-height: 96px;
+  /* How much of the window the header covers while the page scrolls. */
+  --header-cover: var(--header-height);
+}
+
+/* Here there is room for both in one row. */
+@media (min-width: 1024px) {
+  :root {
+    --header-height: 56px;
+  }
+}
+
+/* A window as low as that of a phone held sideways has no room for a header that stays. */
+@media (max-height: 480px) {
+  :root {
+    --header-cover: 0px;
+  }
+}
+
+/* Nothing the page scrolls to ends up under the header. Next.js reads this, too, when it opens a page. */
+html {
+  scroll-padding-top: var(--header-cover);
+}
+
+/* An iPhone zooms in on a field with smaller text, and stays there. */
+@media (pointer: coarse) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
 }
 
 body {
@@ -12,6 +42,12 @@ body {
   background: #080C14;
   font-family: Inter, Arial, Helvetica, sans-serif;
   font-feature-settings: "cv02","cv03","cv04","cv11";
+}
+
+@layer components {
+  .page {
+    @apply mx-auto px-4 py-5 sm:px-8 sm:py-7;
+  }
 }
 
 @layer utilities {

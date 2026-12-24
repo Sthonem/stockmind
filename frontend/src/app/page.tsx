@@ -63,6 +63,12 @@ function InlineBar({ value, max = 100, color = '#22c55e' }: { value: number; max
   )
 }
 
+// The tables show their less important columns only where there is room for them.
+const cell = 'px-2 py-3 first:pl-5 last:pr-5 lg:px-5'
+const wideCell = `${cell} max-md:hidden`
+const headCell = 'px-2 py-2.5 first:pl-5 last:pr-5 lg:px-5'
+const wideHeadCell = `${headCell} max-md:hidden`
+
 export default function Home() {
   const [chosenPortfolioId, setChosenPortfolioId] = useState<number | null>(null)
   const [showAddForm, setShowAddForm] = useState(false)
@@ -139,15 +145,16 @@ export default function Home() {
 
   return (
     <div style={{ background: '#080C14', minHeight: '100vh', color: '#F0F4FF' }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 32px' }}>
+      <div className="page" style={{ maxWidth: 1200 }}>
         {/* Header row */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24 }}>
+        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
             <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5, marginBottom: 4 }}>Dashboard</h1>
             <p style={{ fontSize: 13, color: '#8B96B0' }}>Portfolio overview · Risk · Alerts</p>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="flex flex-wrap gap-2 md:justify-end">
             <select
+              className="w-full sm:w-auto"
               style={{
                 height: 36, padding: '0 12px', borderRadius: 8,
                 background: '#141C2B', border: '1px solid rgba(255,255,255,0.07)',
@@ -163,6 +170,7 @@ export default function Home() {
               ))}
             </select>
             <button
+              className="flex-1 justify-center whitespace-nowrap sm:flex-none"
               style={{
                 height: 36, padding: '0 14px', borderRadius: 8,
                 background: '#141C2B', border: '1px solid rgba(255,255,255,0.07)',
@@ -174,6 +182,7 @@ export default function Home() {
               <span style={{ fontSize: 14 }}>＋</span> New Portfolio
             </button>
             <button
+              className="flex-1 justify-center whitespace-nowrap sm:flex-none"
               style={{
                 height: 36, padding: '0 14px', borderRadius: 8,
                 background: '#141C2B', border: '1px solid rgba(255,255,255,0.07)',
@@ -187,6 +196,7 @@ export default function Home() {
             {hasPortfolio && (
               <Link
                 href={`/portfolio/${selectedPortfolioId}`}
+                className="flex-1 justify-center whitespace-nowrap sm:flex-none"
                 style={{
                   height: 36, padding: '0 14px', borderRadius: 8,
                   background: '#3b82f6', border: '1px solid transparent',
@@ -234,7 +244,7 @@ export default function Home() {
         ) : (
           <>
             {/* Metric tiles */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, marginBottom: 20 }}>
               <MetricTile label="Portfolio Value" value={missingPrices ? '—' : formatMoney(performance?.total_current_value)} sub={missingPrices || `Cost basis ${formatMoney(performance?.total_cost_basis)}`} color="#F0F4FF" icon="💼" />
               <MetricTile label="Unrealized P/L" value={missingPrices ? '—' : (pnlValue >= 0 ? '+' : '') + formatMoney(pnlValue)} sub={missingPrices || formatPct(performance?.total_unrealized_pnl_pct)} color={missingPrices ? '#F0F4FF' : pnlColor} icon="📈" />
               <MetricTile label="Risk Score" value={riskScore ? `${riskScore} / 100` : 'N/A'} sub={`${riskLevel.toUpperCase()} · ${risk?.high_risk_positions?.length || 0} high-risk pos.`} color={riskColor} icon="🛡️" />
@@ -242,10 +252,10 @@ export default function Home() {
             </div>
 
             {/* Chart + Risk */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 16, marginBottom: 20 }}>
+            <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-[1fr_300px]">
               {/* Performance chart */}
               <Card>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16 }}>
                   <div>
                     <p style={{ fontSize: 13, fontWeight: 600, color: '#F0F4FF' }}>Performance</p>
                     <p style={{ fontSize: 11, color: '#8B96B0', marginTop: 2 }}>Your current holdings at past closing prices, last 3 months</p>
@@ -316,7 +326,7 @@ export default function Home() {
                       const s = pos.risk_score ?? 0
                       return (
                         <div key={pos.ticker} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <span style={{ fontSize: 12, fontWeight: 600, color: '#F0F4FF', width: 44 }}>{pos.ticker}</span>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: '#F0F4FF', minWidth: 44 }}>{pos.ticker}</span>
                           <div style={{ flex: 1, margin: '0 10px' }}>
                             <InlineBar value={s} color={s >= 70 ? '#f43f5e' : s >= 40 ? '#f59e0b' : '#22c55e'} />
                           </div>
@@ -331,9 +341,9 @@ export default function Home() {
 
             {/* Positions table */}
             <Card style={{ padding: 0, marginBottom: 16 }}>
-              <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <p style={{ fontSize: 14, fontWeight: 600, color: '#F0F4FF' }}>Positions</p>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className="flex gap-2 whitespace-nowrap">
                   {['positions', 'risk'].map((t) => (
                     <button key={t} onClick={() => setActiveTab(t)} style={{
                       padding: '4px 12px', borderRadius: 6, fontSize: 12, fontWeight: 500,
@@ -359,11 +369,12 @@ export default function Home() {
               )}
 
               {activeTab === 'positions' ? (
+                <div className="overflow-x-auto">
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
                       {['Ticker', 'Shares', 'Avg Buy', 'Current', 'Value', 'P/L', '7d Chart', ''].map((h) => (
-                        <th key={h} style={{ padding: '10px 20px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#4A5568', letterSpacing: 0.8, textTransform: 'uppercase' }}>{h}</th>
+                        <th key={h} className={['Ticker', 'Value', ''].includes(h) ? headCell : wideHeadCell} style={{ textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#4A5568', letterSpacing: 0.8, textTransform: 'uppercase' }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -377,29 +388,33 @@ export default function Home() {
                           <tr key={position.ticker} style={{
                             borderBottom: i < topPositions.length - 1 ? '1px solid rgba(255,255,255,0.07)' : 'none',
                           }}>
-                            <td style={{ padding: '12px 20px' }}>
+                            <td className={cell}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <div style={{
+                                <div className="flex max-md:hidden" style={{
                                   width: 30, height: 30, borderRadius: 8,
                                   background: 'linear-gradient(135deg, #141C2B, #1A2333)',
                                   border: '1px solid rgba(255,255,255,0.07)',
-                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  alignItems: 'center', justifyContent: 'center',
                                   fontSize: position.ticker.length > 3 ? 8 : 10, fontWeight: 800, color: '#8B96B0',
                                 }}>{position.ticker}</div>
                                 <Link href={`/stock/${position.ticker}`} style={{ fontSize: 13, fontWeight: 700, color: '#F0F4FF', textDecoration: 'none' }}>{position.ticker}</Link>
                               </div>
+                              <p className="mt-1 text-xs md:hidden" style={{ color: '#8B96B0' }}>{position.shares} × {formatMoney(position.current_price)}</p>
                             </td>
-                            <td style={{ padding: '12px 20px', fontSize: 13, color: '#8B96B0' }}>{position.shares}</td>
-                            <td style={{ padding: '12px 20px', fontSize: 13, color: '#8B96B0' }}>{formatMoney(position.avg_buy_price)}</td>
-                            <td style={{ padding: '12px 20px', fontSize: 13, color: '#F0F4FF', fontWeight: 500 }}>{formatMoney(position.current_price)}</td>
-                            <td style={{ padding: '12px 20px', fontSize: 13, color: '#F0F4FF' }}>{formatMoney(position.current_value)}</td>
-                            <td style={{ padding: '12px 20px' }}>
+                            <td className={wideCell} style={{ fontSize: 13, color: '#8B96B0' }}>{position.shares}</td>
+                            <td className={wideCell} style={{ fontSize: 13, color: '#8B96B0' }}>{formatMoney(position.avg_buy_price)}</td>
+                            <td className={wideCell} style={{ fontSize: 13, color: '#F0F4FF', fontWeight: 500 }}>{formatMoney(position.current_price)}</td>
+                            <td className={cell} style={{ fontSize: 13, color: '#F0F4FF' }}>
+                              {formatMoney(position.current_value)}
+                              <div className="mt-1 md:hidden"><TrendChip value={position.unrealized_pnl_pct || 0} /></div>
+                            </td>
+                            <td className={wideCell}>
                               <TrendChip value={position.unrealized_pnl_pct || 0} />
                             </td>
-                            <td style={{ padding: '12px 20px' }}>
+                            <td className={wideCell}>
                               <Sparkline data={spark} color={sparkUp ? '#22c55e' : '#f43f5e'} width={70} height={24} />
                             </td>
-                            <td style={{ padding: '12px 20px' }}>
+                            <td className={cell}>
                               {positionId && selectedPortfolioId ? (
                                 <DeletePositionButton positionId={positionId} ticker={position.ticker} portfolioId={selectedPortfolioId} />
                               ) : null}
@@ -420,13 +435,15 @@ export default function Home() {
                     )}
                   </tbody>
                 </table>
+                </div>
               ) : (
                 /* Risk tab */
+                <div className="overflow-x-auto">
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
                       {['Ticker', 'Risk Score', 'Level', 'Bar', 'Recommendation'].map((h) => (
-                        <th key={h} style={{ padding: '10px 20px', textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#4A5568', letterSpacing: 0.8, textTransform: 'uppercase' }}>{h}</th>
+                        <th key={h} className={['Bar', 'Recommendation'].includes(h) ? wideHeadCell : headCell} style={{ textAlign: 'left', fontSize: 10, fontWeight: 700, color: '#4A5568', letterSpacing: 0.8, textTransform: 'uppercase' }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -460,39 +477,40 @@ export default function Home() {
                         const scoreColor = score >= 70 ? '#f43f5e' : score >= 40 ? '#f59e0b' : '#22c55e'
                         return (
                           <tr key={pos.ticker} style={{ borderBottom: i < riskPositions.length - 1 ? '1px solid rgba(255,255,255,0.07)' : 'none' }}>
-                            <td style={{ padding: '12px 20px' }}>
+                            <td className={cell}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <div style={{
+                                <div className="flex max-md:hidden" style={{
                                   width: 30, height: 30, borderRadius: 8,
                                   background: 'linear-gradient(135deg, #141C2B, #1A2333)',
                                   border: '1px solid rgba(255,255,255,0.07)',
-                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  alignItems: 'center', justifyContent: 'center',
                                   fontSize: pos.ticker.length > 3 ? 8 : 10, fontWeight: 800, color: '#8B96B0',
                                 }}>{pos.ticker}</div>
                                 <Link href={`/stock/${pos.ticker}`} style={{ fontSize: 13, fontWeight: 700, color: '#F0F4FF', textDecoration: 'none' }}>{pos.ticker}</Link>
                               </div>
                             </td>
-                            <td style={{ padding: '12px 20px', fontSize: 15, fontWeight: 800, color: scoreColor }}>
+                            <td className={cell} style={{ fontSize: 15, fontWeight: 800, color: scoreColor }}>
                               {pos.risk_score != null ? `${pos.risk_score}/100` : 'N/A'}
                             </td>
-                            <td style={{ padding: '12px 20px' }}>
+                            <td className={cell}>
                               <Badge label={pos.risk_level || 'unknown'} color={riskBadgeColor(pos.risk_level)} />
                             </td>
-                            <td style={{ padding: '12px 20px', minWidth: 120 }}>
+                            <td className={wideCell} style={{ minWidth: 120 }}>
                               <InlineBar value={score} color={scoreColor} />
                             </td>
-                            <td style={{ padding: '12px 20px', fontSize: 12, color: '#8B96B0' }}>{'—'}</td>
+                            <td className={wideCell} style={{ fontSize: 12, color: '#8B96B0' }}>{'—'}</td>
                           </tr>
                         )
                       })
                     )}
                   </tbody>
                 </table>
+                </div>
               )}
             </Card>
 
             {/* Bottom row */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
               <Card>
                 <p style={{ fontSize: 11, color: '#8B96B0', marginBottom: 8 }}>📈 Best Performer</p>
                 <p style={{ fontSize: 28, fontWeight: 800, color: '#22c55e', letterSpacing: -1 }}>{performance?.best_performer || 'N/A'}</p>

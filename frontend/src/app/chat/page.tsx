@@ -73,7 +73,7 @@ export default function ChatPage() {
   })
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    if (messages.length > 0) bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [messages, sendMessage.isPending])
 
   const handleSend = (text: string) => {
@@ -85,16 +85,14 @@ export default function ChatPage() {
   const isEmpty = messages.length === 0
 
   return (
-    <div style={{
+    <div className="mx-auto px-4 sm:px-8" style={{
       display: 'flex',
       flexDirection: 'column',
-      height: 'calc(100vh - 56px)',
+      height: 'calc(100dvh - var(--header-cover))',
       maxWidth: 780,
-      margin: '0 auto',
-      padding: '0 32px',
     }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 0 14px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '18px 0 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{
             width: 32, height: 32, borderRadius: 10,
@@ -156,7 +154,7 @@ export default function ChatPage() {
                   visibility: showTime ? 'visible' : 'hidden',
                 }}>S</div>
               )}
-              <div style={{ maxWidth: '72%' }}>
+              <div className="max-w-[85%] sm:max-w-[72%]">
                 {showTime && (
                   <p style={{ fontSize: 10, color: '#4A5568', marginBottom: 4, textAlign: isAI ? 'left' : 'right' }}>{msg.timestamp}</p>
                 )}
@@ -166,7 +164,7 @@ export default function ChatPage() {
                   borderRadius: isAI ? '4px 14px 14px 14px' : '14px 4px 14px 14px',
                   padding: '10px 14px',
                   fontSize: 13, color: '#F0F4FF', lineHeight: 1.7,
-                  whiteSpace: 'pre-wrap',
+                  whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
                 }}>{msg.content}</div>
               </div>
             </div>

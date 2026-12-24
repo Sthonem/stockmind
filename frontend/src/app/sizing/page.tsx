@@ -67,7 +67,7 @@ export default function SizingPage() {
   ]
 
   return (
-    <div style={{ maxWidth: 800, margin: '0 auto', padding: '28px 32px' }}>
+    <div className="page" style={{ maxWidth: 800 }}>
       <div style={{ marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5, marginBottom: 4 }}>
           Position Sizing
@@ -77,7 +77,7 @@ export default function SizingPage() {
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+      <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* Left: Inputs */}
         <div style={cardStyle}>
           <p style={{ fontSize: 10, fontWeight: 700, color: '#4A5568', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 20 }}>
@@ -155,7 +155,7 @@ export default function SizingPage() {
         <p style={{ fontSize: 10, fontWeight: 700, color: '#4A5568', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 12 }}>
           How It Works
         </p>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <p style={{ fontSize: 13, color: '#8B96B0', lineHeight: 1.7 }}>
             The Kelly Criterion calculates the optimal fraction of your portfolio to allocate based on historical win rate and win/loss ratio.
             StockMind uses Half Kelly (50%) as the baseline, then adjusts based on your current risk score.

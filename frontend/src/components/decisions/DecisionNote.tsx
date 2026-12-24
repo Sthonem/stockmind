@@ -75,18 +75,18 @@ export function DecisionNote({
     >
       {/* Collapsed row */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px' }}>
-        <div style={{
+        <div className="flex max-sm:hidden" style={{
           width: 40, height: 40, borderRadius: 10, flexShrink: 0,
           background: '#141C2B', border: '1px solid rgba(255,255,255,0.07)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          alignItems: 'center', justifyContent: 'center',
           fontSize: 11, fontWeight: 900, color: '#8B96B0', letterSpacing: 0.5,
         }}>
           {ticker.slice(0, 2)}
         </div>
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
-            <span style={{ fontSize: 15, fontWeight: 800, color: '#F0F4FF' }}>{ticker}</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px', marginBottom: 3 }}>
+            <span style={{ fontSize: 15, fontWeight: 800, color: '#F0F4FF', whiteSpace: 'nowrap' }}>{ticker}</span>
             {currentPnlPct != null && <TrendChip value={currentPnlPct} />}
             <Badge label={riskLabel} color={riskBadgeColor as 'red' | 'yellow' | 'green' | 'gray'} />
           </div>

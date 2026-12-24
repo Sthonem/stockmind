@@ -91,9 +91,9 @@ export default function CalendarPage() {
   }
 
   return (
-    <div style={{ maxWidth: 760, margin: '0 auto', padding: '28px 32px' }}>
+    <div className="page" style={{ maxWidth: 760 }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24 }}>
+      <div className="mb-6 flex items-start justify-between max-sm:flex-col max-sm:gap-3">
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5, marginBottom: 4 }}>
             Economic Calendar
@@ -103,7 +103,7 @@ export default function CalendarPage() {
           </p>
         </div>
         {/* Type legend */}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <div className="flex flex-wrap gap-2 sm:justify-end">
           {Object.entries(typeIcons).filter(([k]) => k !== 'default').map(([type, icon]) => (
             <div key={type} style={{
               display: 'flex', alignItems: 'center', gap: 4,

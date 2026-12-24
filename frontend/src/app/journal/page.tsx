@@ -37,7 +37,7 @@ export default function JournalPage() {
   const withoutThesis = enriched.filter((p) => !p.notes)
 
   return (
-    <div style={{ maxWidth: 720, margin: '0 auto', padding: '28px 32px' }}>
+    <div className="page" style={{ maxWidth: 720 }}>
       <div style={{ marginBottom: 28 }}>
         <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5, marginBottom: 4 }}>
           Journal

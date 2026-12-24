@@ -41,6 +41,8 @@ function formatIndexValue(name: string, value: number): string {
   return value.toLocaleString('en-US', { maximumFractionDigits: 0 })
 }
 
+const INDEX_COLUMNS = 'repeat(auto-fit, minmax(140px, 1fr))'
+
 function IndexStrip() {
   const { data, isLoading } = useQuery<{ indices: MarketIndex[] }>({
     queryKey: ['market-indices'],
@@ -51,7 +53,7 @@ function IndexStrip() {
 
   if (isLoading) {
     return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: INDEX_COLUMNS, gap: 10, marginBottom: 20 }}>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="shimmer" style={{ height: 78, borderRadius: 12, border: '1px solid rgba(255,255,255,0.07)' }} />
         ))}
@@ -63,7 +65,7 @@ function IndexStrip() {
   if (!indices.length) return null
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${indices.length}, 1fr)`, gap: 10, marginBottom: 20 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: INDEX_COLUMNS, gap: 10, marginBottom: 20 }}>
       {indices.map((idx) => (
         <div key={idx.symbol} style={{
           background: '#0E1420', border: '1px solid rgba(255,255,255,0.07)',
@@ -141,7 +143,7 @@ export default function DailyPage() {
 
   if (generateSummary.isPending) {
     return (
-      <div style={{ maxWidth: 800, margin: '0 auto', padding: '28px 32px' }}>
+      <div className="page" style={{ maxWidth: 800 }}>
         <div style={{ marginBottom: 28 }}>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5 }}>Daily Briefing</h1>
         </div>
@@ -156,7 +158,7 @@ export default function DailyPage() {
 
   if (!summary) {
     return (
-      <div style={{ maxWidth: 800, margin: '0 auto', padding: '28px 32px' }}>
+      <div className="page" style={{ maxWidth: 800 }}>
         <div style={{ marginBottom: 28 }}>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5, marginBottom: 4 }}>Daily Briefing</h1>
           <p style={{ fontSize: 13, color: '#8B96B0' }}>Your personalized market summary, generated each morning</p>
@@ -199,9 +201,9 @@ export default function DailyPage() {
   const lines = summary.summary.split('\n').filter(Boolean)
 
   return (
-    <div style={{ maxWidth: 800, margin: '0 auto', padding: '28px 32px' }}>
+    <div className="page" style={{ maxWidth: 800 }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24 }}>
+      <div className="mb-6 flex items-start justify-between max-sm:flex-col max-sm:gap-4">
         <div>
           <p style={{ fontSize: 11, fontWeight: 600, color: '#4A5568', letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 6 }}>{today}</p>
           <h1 style={{ fontSize: 26, fontWeight: 900, color: '#F0F4FF', letterSpacing: -0.8, lineHeight: 1.15 }}>

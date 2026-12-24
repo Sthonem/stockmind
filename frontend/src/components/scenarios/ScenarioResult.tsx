@@ -24,7 +24,7 @@ export function ScenarioResult({ result }: { result: ScenarioAnalysisResult }) {
             </span>
           ))}
         </div>
-        <span>{result.tokens_used} tokens</span>
+        <span className="whitespace-nowrap">{result.tokens_used} tokens</span>
       </div>
 
       <div className="space-y-2">

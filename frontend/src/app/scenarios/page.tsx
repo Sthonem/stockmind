@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 import {
@@ -46,6 +46,12 @@ export default function ScenariosPage() {
     onSuccess: setResult,
   })
 
+  // On a phone the result comes below everything else, out of sight.
+  const resultCard = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (result) resultCard.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [result])
+
   const toggleTicker = (ticker: string) => {
     setSelectedTickers((prev) =>
       prev.includes(ticker) ? prev.filter((t) => t !== ticker) : [...prev, ticker]
@@ -58,7 +64,7 @@ export default function ScenariosPage() {
   const selectedTemplateMeta = templates.find((t) => t.key === selectedTemplate)
 
   return (
-    <div style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 32px' }}>
+    <div className="page" style={{ maxWidth: 1000 }}>
       <div style={{ marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5, marginBottom: 4 }}>
           Scenario Analysis
@@ -68,7 +74,7 @@ export default function ScenariosPage() {
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: 16 }}>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_280px]">
         {/* Left column */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Templates */}
@@ -115,6 +121,7 @@ export default function ScenariosPage() {
               Custom Scenario
             </p>
             <textarea
+              className="max-sm:min-h-32"
               value={customScenario}
               onChange={(e) => { setCustomScenario(e.target.value); if (e.target.value) setSelectedTemplate(null) }}
               placeholder="Describe a market scenario... e.g. 'China imposes new semiconductor export restrictions' or 'Oil prices spike to $150/barrel'"
@@ -180,7 +187,7 @@ export default function ScenariosPage() {
           </button>
 
           {result && (
-            <div style={{
+            <div ref={resultCard} className="scroll-my-4" style={{
               background: 'rgba(244,63,94,0.04)',
               border: '1px solid rgba(244,63,94,0.2)',
               borderRadius: 14, padding: '18px 20px',

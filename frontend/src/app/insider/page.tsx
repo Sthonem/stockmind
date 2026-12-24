@@ -24,7 +24,7 @@ export default function InsiderPage() {
   }
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '28px 32px' }}>
+    <div className="page" style={{ maxWidth: 900 }}>
       <div style={{ marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 800, color: '#F0F4FF', letterSpacing: -0.5, marginBottom: 4 }}>
           Insider Activity
@@ -64,7 +64,7 @@ export default function InsiderPage() {
           </div>
 
           {activeTicker && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 16 }}>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-[1.2fr_0.8fr]">
               <div style={cardStyle}>
                 <p style={{ fontSize: 10, fontWeight: 700, color: '#4A5568', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 16 }}>
                   Insider Activity (SEC Form 4)
