@@ -1,0 +1,1 @@
+StockMind: value, profit, risk score and a three-month chart of a demo portfolio
