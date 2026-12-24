@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from app.services.daily_summary import build_daily_summary_prompt, generate_daily_summary
+from app.services.daily_summary import build_daily_summary_prompt, generate_daily_summary, get_indices_summary
 
 
 def test_prompt_contains_date():
@@ -50,6 +50,12 @@ def test_prompt_structure():
     assert "Bottom line" in prompt
     assert "Market overview" in prompt
     assert "What to watch" in prompt
+
+
+def test_the_index_lines_show_the_change_of_the_day():
+    answers = [[90, 100, 105], RuntimeError("no connection"), [20, 10, 9]]
+    with patch("app.services.daily_summary.get_closes_up_to_now", side_effect=answers):
+        assert get_indices_summary() == "SPY: $105.00 (+5.00%)\nQQQ: data unavailable\nIWM: $9.00 (-10.00%)"
 
 
 def test_generate_daily_summary_mock():
@@ -119,6 +125,7 @@ if __name__ == "__main__":
         test_prompt_contains_indices,
         test_prompt_contains_tickers,
         test_prompt_structure,
+        test_the_index_lines_show_the_change_of_the_day,
         test_generate_daily_summary_mock,
         test_generate_daily_summary_structure,
     ]

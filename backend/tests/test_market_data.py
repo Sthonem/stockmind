@@ -6,10 +6,17 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import pandas as pd
 import pytest
 from yfinance.data import YfData
 
-from app.services.market_data import get_current_price, get_sector_and_industry, get_stock_info
+from app.services.market_data import (
+    get_closes_up_to_now,
+    get_current_price,
+    get_market_indices,
+    get_sector_and_industry,
+    get_stock_info,
+)
 
 CHART = {
     "regularMarketPrice": 11.0,
@@ -25,9 +32,17 @@ OTHER = {"symbol": "FORD", "longname": "Forward Industries, Inc.", "sector": "Te
 REFUSED = [{}, None, {"currentPrice": None, "longName": None, "previousClose": None}, RuntimeError("Too Many Requests")]
 
 
+WEEK = {"2026-12-18": 80, "2026-12-21": 90, "2026-12-22": 100, "2026-12-23": 104}
+
+
+def index_at(time, tz="America/New_York"):
+    """What a chart says about an index whose last price is from this time."""
+    return {"regularMarketPrice": 105, "regularMarketTime": pd.Timestamp(time, tz=tz), "previousClose": 100, "tz": tz}
+
+
 @contextmanager
-def yahoo(quote=None, chart=None, found=()):
-    """Yahoo answering like this. An exception is raised instead of returned."""
+def yahoo(quote=None, chart=None, found=(), closes=WEEK):
+    """Yahoo answering like this. An exception is raised instead of returned, and a close of None is a missing day."""
 
     def answer(value):
         if isinstance(value, Exception):
@@ -43,11 +58,16 @@ def yahoo(quote=None, chart=None, found=()):
             asked.append("quote")
             return answer(quote)
 
-        def history(self, period, interval):
+        def history(self, period, interval="1d", auto_adjust=True, keepna=False):
             asked.append("chart")
             self.history_metadata = {**answer(chart or {})}
             if (period, interval) != ("1d", "1h"):  # other charts name another day's close, or none
                 self.history_metadata.pop("previousClose", None)
+            days = pd.DatetimeIndex(list(closes), tz=self.history_metadata.get("tz"))
+            daily = pd.DataFrame({"Close": list(closes.values())}, index=days, dtype=float)
+            if auto_adjust:  # for dividends, which Yahoo's own percentages leave alone
+                daily -= 1
+            return daily if keepna else daily.dropna()
 
     def search(ticker, **options):
         asked.append("search")
@@ -153,3 +173,63 @@ def test_a_failed_search_is_not_repeated_from_yfinances_cache():
 
     assert sectors == ["Unknown", "Consumer Cyclical", "Consumer Cyclical"]
     assert asked.call_count == 2
+
+
+@pytest.mark.parametrize("time", [pd.Timestamp("2026-12-23 11:00", tz="America/New_York"), 1798041600])  # yfinance 1.9 and 1.3
+def test_the_closes_end_with_the_current_price(time):
+    with yahoo(chart={**index_at("2026-12-23 11:00"), "regularMarketTime": time}) as asked:
+        assert get_closes_up_to_now("^GSPC") == [80, 90, 100, 105]
+    assert asked == ["chart"]
+
+
+@pytest.mark.parametrize("missing", [None, 0])
+@pytest.mark.parametrize("quote", [{}, {"regularMarketPrice": 105, "previousClose": 100}])
+def test_a_previous_close_that_yahoo_left_out_is_looked_up(quote, missing):
+    with yahoo(quote, index_at("2026-12-23 11:00"), closes={**WEEK, "2026-12-22": missing}):
+        assert get_closes_up_to_now("^GSPC") == [80, 90, 100, 105]
+
+
+@pytest.mark.parametrize("missing", [None, 0])
+def test_an_earlier_day_that_yahoo_left_out_is_skipped(missing):
+    with yahoo(chart=index_at("2026-12-23 11:00"), closes={**WEEK, "2026-12-21": missing}):
+        assert get_closes_up_to_now("^GSPC") == [80, 100, 105]
+
+
+@pytest.mark.parametrize("previous_close, closes", [(15.68, [17.35, 15.68, 16]), (15.69, [17.35, 15.68, 15.69, 16])])
+def test_an_empty_day_is_a_holiday_if_the_previous_close_is_known_already(previous_close, closes):
+    vix = {"2026-12-23": 17.350000381, "2026-12-24": 15.680000305, "2026-12-25": None}
+    with yahoo(chart={**index_at("2026-12-28 11:00"), "regularMarketPrice": 16, "previousClose": previous_close}, closes=vix):
+        assert get_closes_up_to_now("^VIX") == pytest.approx(closes)
+
+
+@pytest.mark.parametrize("today", [{}, {"2026-12-23": None}, {"2026-12-23": 104, "2026-12-24": 104}])
+def test_the_last_price_decides_the_day_and_not_the_last_close(today):
+    until_tuesday = dict(list(WEEK.items())[:3])
+    with yahoo(chart=index_at("2026-12-23 16:31"), closes={**until_tuesday, **today}):
+        assert get_closes_up_to_now("^GSPC") == [80, 90, 100, 105]
+
+
+def test_the_day_is_that_of_the_exchange():
+    with yahoo(chart=index_at("2026-12-23 09:05", tz="Asia/Tokyo")):  # where a day starts before it does in UTC
+        assert get_closes_up_to_now("^N225") == [80, 90, 100, 105]
+
+
+def test_the_indices_show_the_change_of_the_day():
+    with yahoo(chart=index_at("2026-12-23 11:00"), closes={**WEEK, "2026-12-22": None}):
+        indices = get_market_indices()
+
+    assert [i["symbol"] for i in indices] == ["^GSPC", "^IXIC", "^DJI", "^VIX"]
+    assert indices[0] == {"symbol": "^GSPC", "name": "S&P 500", "value": 105, "change_pct": 5.0, "sparkline": [80, 90, 100, 105]}
+
+
+@pytest.mark.parametrize("quote", [None, {"regularMarketPrice": 105, "previousClose": None}])
+def test_an_index_is_left_out_rather_than_shown_with_a_wrong_change(quote):
+    chart = {**index_at("2026-12-23 11:00"), "previousClose": None}
+    with yahoo(quote, chart, closes={**WEEK, "2026-12-22": None}):
+        assert get_market_indices() == []
+
+
+def test_one_failing_index_does_not_hide_the_others():
+    answers = [[90, 100, 105], RuntimeError("no connection"), [20, 10, 9], KeyError("previousClose")]
+    with patch("app.services.market_data.get_closes_up_to_now", side_effect=answers):
+        assert [(i["name"], i["change_pct"]) for i in get_market_indices()] == [("S&P 500", 5.0), ("DOW", -10.0)]

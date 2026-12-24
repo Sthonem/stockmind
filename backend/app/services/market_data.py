@@ -94,6 +94,25 @@ def get_multiple_prices(tickers: list[str]) -> dict[str, Optional[float]]:
     return result
 
 
+def get_closes_up_to_now(ticker: str) -> list[float]:
+    """The daily closes of the last month, ending with the current price.
+
+    The last two numbers always give the change of the day, as Yahoo shows it. Its daily closes
+    alone may not: Yahoo can leave the latest days out of them.
+    """
+    stock = yf.Ticker(ticker)
+    daily = stock.history(period="1mo", auto_adjust=False, keepna=True)["Close"].replace(0, float("nan"))
+    chart = stock.history_metadata
+    price_time = pd.to_datetime(chart["regularMarketTime"], unit="s", utc=True).tz_convert(daily.index.tz)
+    daily = daily[daily.index < price_time.normalize()]  # before the open the price is still yesterday's
+    closes = daily.dropna().tolist()
+    if pd.isna(daily.iloc[-1]):
+        previous_close = _get_quote(ticker)["previousClose"]
+        if round(previous_close, 2) != round(closes[-1], 2):  # equal after a holiday, an empty day for the VIX
+            closes.append(previous_close)
+    return [*closes, chart["regularMarketPrice"]]
+
+
 MARKET_INDICES = [
     {"symbol": "^GSPC", "name": "S&P 500"},
     {"symbol": "^IXIC", "name": "NASDAQ"},
@@ -107,13 +126,10 @@ def get_market_indices() -> list[dict]:
     results = []
     for index in MARKET_INDICES:
         try:
-            df = get_ohlcv(index["symbol"], period="1mo")
-            closes = df["close"].tolist()
-            if len(closes) < 2:
-                continue
+            closes = get_closes_up_to_now(index["symbol"])
             last = closes[-1]
             prev = closes[-2]
-            change_pct = ((last - prev) / prev) * 100 if prev else 0.0
+            change_pct = ((last - prev) / prev) * 100
             results.append(
                 {
                     "symbol": index["symbol"],

@@ -2,7 +2,7 @@ import logging
 from datetime import datetime
 
 from app.services.ai_agent import ask_agent
-from app.services.market_data import get_ohlcv
+from app.services.market_data import get_closes_up_to_now, get_ohlcv
 from app.services.market_regime import detect_market_regime
 from app.services.news import fetch_market_news
 from app.services.news_categorizer import get_category_summary
@@ -16,13 +16,12 @@ def get_indices_summary() -> str:
     lines = []
     for index in MARKET_INDICES:
         try:
-            df = get_ohlcv(index, period="5d", interval="1d")
-            if len(df) >= 2:
-                latest = df["close"].iloc[-1]
-                prev = df["close"].iloc[-2]
-                change_pct = ((latest - prev) / prev) * 100
-                direction = "+" if change_pct >= 0 else ""
-                lines.append(f"{index}: ${latest:.2f} ({direction}{change_pct:.2f}%)")
+            closes = get_closes_up_to_now(index)
+            latest = closes[-1]
+            prev = closes[-2]
+            change_pct = ((latest - prev) / prev) * 100
+            direction = "+" if change_pct >= 0 else ""
+            lines.append(f"{index}: ${latest:.2f} ({direction}{change_pct:.2f}%)")
         except Exception as e:
             lines.append(f"{index}: data unavailable")
     return "\n".join(lines) if lines else "Index data unavailable"
